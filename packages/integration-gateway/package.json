@@ -1,0 +1,23 @@
+{
+  "name": "@deployyy/integration-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./session": "./src/session/session.ts",
+    "./principal": "./src/principal.ts",
+    "./services": "./src/services/index.ts"
+  },
+  "dependencies": {
+    "graphql": "16.14.2",
+    "jose": "^6.2.9"
+  },
+  "devDependencies": {
+    "@types/node": "^22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\""
+  }
+}

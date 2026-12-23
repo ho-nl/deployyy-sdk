@@ -1,0 +1,13 @@
+diff --git a/ReactRelayTypes.d.ts b/ReactRelayTypes.d.ts
+index f41fd49a16a73cfae7b299fc718c95a7e0790d72..f428152bcb39e7e9d443891c018a1e4a8a913282 100644
+--- a/ReactRelayTypes.d.ts
++++ b/ReactRelayTypes.d.ts
+@@ -148,6 +148,8 @@ export type PreloadedQuery<
+     variables: VariablesOf<TQuery>;
+     dispose: DisposeFn;
+     isDisposed: boolean;
++    /** Type only: lets TypeScript infer the operation from a query reference. */
++    " $operation"?: TQuery;
+ }>;
+ 
+ export type PreloadQueryStatus = Readonly<{

@@ -1,0 +1,54 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index 1e52d0968b5c7e6a0061ec1f912d450330f6e9f7..8f80944d8bd541a541422f31d6528fde619f7286 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -1686,6 +1686,11 @@ function collectDeferredDependencySelections(selections, parentType, delegationC
+     });
+   }
+   function addDependenciesForMergedField(fieldName) {
++    for (const fieldNode of stitchingInfo?.fieldNodesByField?.[parentType.name]?.[fieldName] ?? []) {
++      if (parentFields[fieldNode.name.value] != null) {
++        dependencies.push(fieldNode);
++      }
++    }
+     if (typeConfig?.fieldSelectionSets) {
+       for (const fieldMap of typeConfig.fieldSelectionSets.values()) {
+         const requiredSelectionSet = fieldMap?.[fieldName];
+@@ -1717,6 +1722,10 @@ function collectDeferredDependencySelections(selections, parentType, delegationC
+         const fieldOnSubschema = parentFields[fieldName] != null;
+         if (!fieldOnSubschema) {
+           addDependenciesForMergedField(fieldName);
++        } else {
++          for (const keyField of typeConfig?.selectionSets?.get(delegationContext.subschema)?.selections ?? []) {
++            dependencies.push(keyField);
++          }
+         }
+       } else if (node.kind === graphql.Kind.INLINE_FRAGMENT && node.selectionSet) {
+         walk(node.selectionSet.selections);
+diff --git a/dist/index.js b/dist/index.js
+index 9a28950b08dcb5225cf80c1428511dce21c0bc61..e783d8c60ec948f0ee4510df729edce8184c8f44 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1686,6 +1686,11 @@ function collectDeferredDependencySelections(selections, parentType, delegationC
+     });
+   }
+   function addDependenciesForMergedField(fieldName) {
++    for (const fieldNode of stitchingInfo?.fieldNodesByField?.[parentType.name]?.[fieldName] ?? []) {
++      if (parentFields[fieldNode.name.value] != null) {
++        dependencies.push(fieldNode);
++      }
++    }
+     if (typeConfig?.fieldSelectionSets) {
+       for (const fieldMap of typeConfig.fieldSelectionSets.values()) {
+         const requiredSelectionSet = fieldMap?.[fieldName];
+@@ -1717,6 +1722,10 @@ function collectDeferredDependencySelections(selections, parentType, delegationC
+         const fieldOnSubschema = parentFields[fieldName] != null;
+         if (!fieldOnSubschema) {
+           addDependenciesForMergedField(fieldName);
++        } else {
++          for (const keyField of typeConfig?.selectionSets?.get(delegationContext.subschema)?.selections ?? []) {
++            dependencies.push(keyField);
++          }
+         }
+       } else if (node.kind === Kind.INLINE_FRAGMENT && node.selectionSet) {
+         walk(node.selectionSet.selections);

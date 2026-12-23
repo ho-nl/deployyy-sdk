@@ -1,0 +1,150 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index eb19635b0a28860b661c273e903c668dde353fb9..ac6f0237415bd9f9e61480923a6afc2b4b150b19 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -159,6 +159,31 @@ function handleFederationSubschema({
+   const renameFieldByTypeNamesReversed = {};
+   const renameArgByFieldByTypeNames = {};
+   const transforms = subschemaConfig.transforms ||= [];
++  function addHoistTransforms(fieldDirectives, realTypeName, fieldName) {
++    const hoistDirectives = fieldDirectives.hoist;
++    if (hoistDirectives?.length) {
++      for (const hoistDirective of hoistDirectives) {
++        if (hoistDirective.subgraph === subgraphName) {
++          const pathConfig = hoistDirective.pathConfig.map((annotation) => {
++            if (typeof annotation === "string") {
++              return {
++                fieldName: annotation,
++                argFilter: () => true
++              };
++            }
++            return {
++              fieldName: annotation.fieldName,
++              argFilter: annotation.filterArgs ? (arg) => !annotation.filterArgs.includes(arg.name) : () => true
++            };
++          });
++          transforms.push(
++            new wrap.HoistField(realTypeName, pathConfig, fieldName, `__gqtlw__${fieldName}`),
++            new wrap.PruneSchema()
++          );
++        }
++      }
++    }
++  }
+   const entitiesWithKeys = /* @__PURE__ */ new Set();
+   let mergeDirectiveUsed = false;
+   subschemaConfig.schema = utils.mapSchema(subschemaConfig.schema, {
+@@ -242,29 +267,7 @@ function handleFederationSubschema({
+         }
+         renameFieldByTypeNamesReversed[realTypeName][fieldName] = realName;
+       }
+-      const hoistDirectives = fieldDirectives.hoist;
+-      if (hoistDirectives?.length) {
+-        for (const hoistDirective of hoistDirectives) {
+-          if (hoistDirective.subgraph === subgraphName) {
+-            const pathConfig = hoistDirective.pathConfig.map((annotation) => {
+-              if (typeof annotation === "string") {
+-                return {
+-                  fieldName: annotation,
+-                  argFilter: () => true
+-                };
+-              }
+-              return {
+-                fieldName: annotation.fieldName,
+-                argFilter: annotation.filterArgs ? (arg) => !annotation.filterArgs.includes(arg.name) : () => true
+-              };
+-            });
+-            transforms.push(
+-              new wrap.HoistField(realTypeName, pathConfig, fieldName),
+-              new wrap.PruneSchema()
+-            );
+-          }
+-        }
+-      }
++      addHoistTransforms(fieldDirectives, realTypeName, fieldName);
+       const newArgs = {};
+       if (fieldConfig.args) {
+         for (const argName in fieldConfig.args) {
+@@ -376,6 +379,7 @@ function handleFederationSubschema({
+       const sourceDirective = sourceDirectives?.find(
+         (directive) => compareSubgraphNames(directive.subgraph, subgraphName)
+       );
++      addHoistTransforms(fieldDirectives, renameTypeNamesReversed[typeName] ?? typeName, fieldName);
+       if (sourceDirective != null) {
+         const realTypeName = renameTypeNamesReversed[typeName] ?? typeName;
+         const realName = sourceDirective.name ?? fieldName;
+diff --git a/dist/index.js b/dist/index.js
+index 8b3833cab034d845102aa9286dbd6567642190bf..b20e69ff3a74a2c83deeb1a5d64f5e59d3857e8a 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -157,6 +157,31 @@ function handleFederationSubschema({
+   const renameFieldByTypeNamesReversed = {};
+   const renameArgByFieldByTypeNames = {};
+   const transforms = subschemaConfig.transforms ||= [];
++  function addHoistTransforms(fieldDirectives, realTypeName, fieldName) {
++    const hoistDirectives = fieldDirectives.hoist;
++    if (hoistDirectives?.length) {
++      for (const hoistDirective of hoistDirectives) {
++        if (hoistDirective.subgraph === subgraphName) {
++          const pathConfig = hoistDirective.pathConfig.map((annotation) => {
++            if (typeof annotation === "string") {
++              return {
++                fieldName: annotation,
++                argFilter: () => true
++              };
++            }
++            return {
++              fieldName: annotation.fieldName,
++              argFilter: annotation.filterArgs ? (arg) => !annotation.filterArgs.includes(arg.name) : () => true
++            };
++          });
++          transforms.push(
++            new HoistField(realTypeName, pathConfig, fieldName, `__gqtlw__${fieldName}`),
++            new PruneSchema()
++          );
++        }
++      }
++    }
++  }
+   const entitiesWithKeys = /* @__PURE__ */ new Set();
+   let mergeDirectiveUsed = false;
+   subschemaConfig.schema = mapSchema(subschemaConfig.schema, {
+@@ -240,29 +265,7 @@ function handleFederationSubschema({
+         }
+         renameFieldByTypeNamesReversed[realTypeName][fieldName] = realName;
+       }
+-      const hoistDirectives = fieldDirectives.hoist;
+-      if (hoistDirectives?.length) {
+-        for (const hoistDirective of hoistDirectives) {
+-          if (hoistDirective.subgraph === subgraphName) {
+-            const pathConfig = hoistDirective.pathConfig.map((annotation) => {
+-              if (typeof annotation === "string") {
+-                return {
+-                  fieldName: annotation,
+-                  argFilter: () => true
+-                };
+-              }
+-              return {
+-                fieldName: annotation.fieldName,
+-                argFilter: annotation.filterArgs ? (arg) => !annotation.filterArgs.includes(arg.name) : () => true
+-              };
+-            });
+-            transforms.push(
+-              new HoistField(realTypeName, pathConfig, fieldName),
+-              new PruneSchema()
+-            );
+-          }
+-        }
+-      }
++      addHoistTransforms(fieldDirectives, realTypeName, fieldName);
+       const newArgs = {};
+       if (fieldConfig.args) {
+         for (const argName in fieldConfig.args) {
+@@ -374,6 +377,7 @@ function handleFederationSubschema({
+       const sourceDirective = sourceDirectives?.find(
+         (directive) => compareSubgraphNames(directive.subgraph, subgraphName)
+       );
++      addHoistTransforms(fieldDirectives, renameTypeNamesReversed[typeName] ?? typeName, fieldName);
+       if (sourceDirective != null) {
+         const realTypeName = renameTypeNamesReversed[typeName] ?? typeName;
+         const realName = sourceDirective.name ?? fieldName;

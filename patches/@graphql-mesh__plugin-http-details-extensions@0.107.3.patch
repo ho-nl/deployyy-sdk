@@ -1,0 +1,44 @@
+diff --git a/cjs/index.js b/cjs/index.js
+index 734019e914dc87054965ea1b29dccc19d7c19c87..eacf25fd86fb0378ff1d6f65350e5dea578335b0 100644
+--- a/cjs/index.js
++++ b/cjs/index.js
+@@ -57,7 +57,16 @@ function useIncludeHttpDetailsInExtensions(opts) {
+         },
+         onExecute({ args: { contextValue } }) {
+             return {
+-                onExecuteDone({ result, setResult }) {
++                onExecuteDone: function onExecuteDone({ result, setResult }) {
++                    if ((0, core_1.isAsyncIterable)(result)) {
++                        return {
++                            onNext({ result, setResult }) {
++                                if (result.hasNext === false) {
++                                    onExecuteDone({ result, setResult });
++                                }
++                            },
++                        };
++                    }
+                     if (!(0, core_1.isAsyncIterable)(result)) {
+                         const httpDetailsList = httpDetailsByContext.get(contextValue);
+                         if (httpDetailsList != null) {
+diff --git a/esm/index.js b/esm/index.js
+index 68592262fb6b6a29f78eedf89628a0a789c609d6..0e27602d7eb81c2ed3f12273b63624e6048c1327 100644
+--- a/esm/index.js
++++ b/esm/index.js
+@@ -54,7 +54,16 @@ export default function useIncludeHttpDetailsInExtensions(opts) {
+         },
+         onExecute({ args: { contextValue } }) {
+             return {
+-                onExecuteDone({ result, setResult }) {
++                onExecuteDone: function onExecuteDone({ result, setResult }) {
++                    if (isAsyncIterable(result)) {
++                        return {
++                            onNext({ result, setResult }) {
++                                if (result.hasNext === false) {
++                                    onExecuteDone({ result, setResult });
++                                }
++                            },
++                        };
++                    }
+                     if (!isAsyncIterable(result)) {
+                         const httpDetailsList = httpDetailsByContext.get(contextValue);
+                         if (httpDetailsList != null) {

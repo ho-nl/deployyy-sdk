@@ -1,0 +1,44 @@
+.calendar.calendar {
+  --rdp-accent-color: var(--foreground);
+  --rdp-accent-background-color: var(--secondary);
+  --rdp-day-width: 2rem;
+  --rdp-day-height: 2rem;
+  --rdp-day_button-width: 2rem;
+  --rdp-day_button-height: 2rem;
+  --rdp-day_button-border-radius: var(--radius-option);
+  --rdp-months-gap: 1.5rem;
+  --rdp-nav-height: 2rem;
+  --rdp-weekday-padding: 0.25rem 0;
+  --rdp-range_start-color: var(--background);
+  --rdp-range_end-color: var(--background);
+  --rdp-today-color: var(--foreground);
+}
+
+.month + .month {
+  position: relative;
+}
+
+.month + .month::before {
+  position: absolute;
+  inset-block: calc(var(--rdp-nav-height) + 0.5rem) 0;
+  inset-inline-start: calc(var(--rdp-months-gap) / -2);
+  width: 1px;
+  background: var(--border);
+  content: "";
+}
+
+.today:not([data-selected]) > button {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+@media (width < 40rem) {
+  .calendar.calendar {
+    --rdp-day-height: 1.75rem;
+    --rdp-day_button-height: 1.75rem;
+  }
+}
+
+.singleSelected > button {
+  background: var(--rdp-accent-color);
+  color: var(--background);
+}

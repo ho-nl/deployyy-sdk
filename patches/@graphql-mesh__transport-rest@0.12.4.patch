@@ -1,0 +1,98 @@
+diff --git a/cjs/directives/discriminator.js b/cjs/directives/discriminator.js
+index 5f77ba3b2ba6860baffa9a369fab517ae47bd6f3..92fe2865257bd9988a0f48228d4c216318c6f086 100644
+--- a/cjs/directives/discriminator.js
++++ b/cjs/directives/discriminator.js
+@@ -6,7 +6,9 @@ function processDiscriminatorAnnotations({ interfaceType, discriminatorField, di
+         ? Object.fromEntries(discriminatorMapping)
+         : discriminatorMapping;
+     interfaceType.resolveType = function discriminatorDirectiveHandler(data) {
+-        const discriminatorValue = data[discriminatorField];
++        const discriminatorValue = Object.prototype.hasOwnProperty.call(data, discriminatorField)
++            ? data[discriminatorField]
++            : discriminatorField.split('.').reduce((value, field) => value?.[field], data);
+         return discriminatorMappingObj?.[discriminatorValue] || discriminatorValue;
+     };
+ }
+diff --git a/cjs/directives/getTypeResolverForAbstractType.js b/cjs/directives/getTypeResolverForAbstractType.js
+index 67fa447148f84f2c4ec39af7401b2b165b4af3c9..a8f330125e6e2ea2241116fa17a974d16936b7a6 100644
+--- a/cjs/directives/getTypeResolverForAbstractType.js
++++ b/cjs/directives/getTypeResolverForAbstractType.js
+@@ -11,9 +11,13 @@ function getTypeResolverForAbstractType({ possibleTypes, discriminatorField, dis
+         if (data.__typename) {
+             return data.__typename;
+         }
+-        else if (discriminatorField != null && data[discriminatorField]) {
+-            const discriminatorValue = data[discriminatorField];
+-            return discriminatorMappingObj?.[discriminatorValue] || discriminatorValue;
++        else if (discriminatorField != null) {
++            const discriminatorValue = Object.prototype.hasOwnProperty.call(data, discriminatorField)
++                ? data[discriminatorField]
++                : discriminatorField.split('.').reduce((value, field) => value?.[field], data);
++            if (discriminatorValue) {
++                return discriminatorMappingObj?.[discriminatorValue] || discriminatorValue;
++            }
+         }
+         if (data.$statusCode && statusCodeTypeNameMap) {
+             const typeName = statusCodeTypeNameMap[data.$statusCode.toString()] || statusCodeTypeNameMap.default;
+diff --git a/cjs/directives/httpOperation.js b/cjs/directives/httpOperation.js
+index 67ba179724b0a0280dc4e8868ab58b2777a3378b..aeb9b179a44abc24b5e031c6f0929e12bd9a6fa9 100644
+--- a/cjs/directives/httpOperation.js
++++ b/cjs/directives/httpOperation.js
+@@ -192,7 +192,7 @@ function addHTTPRootFieldResolver(schema, field, globalLogger = new utils_1.Defa
+         if (queryParamArgMap) {
+             for (const queryParamName in queryParamArgMap) {
+                 const argName = queryParamArgMap[queryParamName];
+-                let argValue = args[argName];
++                let argValue = (0, resolveDataByUnionInputType_js_1.resolveDataByUnionInputType)(args[argName], field.args?.find(arg => arg.name === argName)?.type, schema);
+                 if (argValue != null) {
+                     // Somehow it doesn't serialize URLs so we need to do it manually.
+                     if (argValue instanceof URL) {
+diff --git a/esm/directives/discriminator.js b/esm/directives/discriminator.js
+index b3813cfc32acc96cbbd0f3ba8d97c4cd497045c5..9ea073225d7db939e4c544f2e67e66997580e3b9 100644
+--- a/esm/directives/discriminator.js
++++ b/esm/directives/discriminator.js
+@@ -3,7 +3,9 @@ export function processDiscriminatorAnnotations({ interfaceType, discriminatorFi
+         ? Object.fromEntries(discriminatorMapping)
+         : discriminatorMapping;
+     interfaceType.resolveType = function discriminatorDirectiveHandler(data) {
+-        const discriminatorValue = data[discriminatorField];
++        const discriminatorValue = Object.prototype.hasOwnProperty.call(data, discriminatorField)
++            ? data[discriminatorField]
++            : discriminatorField.split('.').reduce((value, field) => value?.[field], data);
+         return discriminatorMappingObj?.[discriminatorValue] || discriminatorValue;
+     };
+ }
+diff --git a/esm/directives/getTypeResolverForAbstractType.js b/esm/directives/getTypeResolverForAbstractType.js
+index 934dcd13270fd35cf8f435ed50427aae2e8d535e..ff61f2df8fe3c92771cc6c62d04c68c8191e4b00 100644
+--- a/esm/directives/getTypeResolverForAbstractType.js
++++ b/esm/directives/getTypeResolverForAbstractType.js
+@@ -8,9 +8,13 @@ export function getTypeResolverForAbstractType({ possibleTypes, discriminatorFie
+         if (data.__typename) {
+             return data.__typename;
+         }
+-        else if (discriminatorField != null && data[discriminatorField]) {
+-            const discriminatorValue = data[discriminatorField];
+-            return discriminatorMappingObj?.[discriminatorValue] || discriminatorValue;
++        else if (discriminatorField != null) {
++            const discriminatorValue = Object.prototype.hasOwnProperty.call(data, discriminatorField)
++                ? data[discriminatorField]
++                : discriminatorField.split('.').reduce((value, field) => value?.[field], data);
++            if (discriminatorValue) {
++                return discriminatorMappingObj?.[discriminatorValue] || discriminatorValue;
++            }
+         }
+         if (data.$statusCode && statusCodeTypeNameMap) {
+             const typeName = statusCodeTypeNameMap[data.$statusCode.toString()] || statusCodeTypeNameMap.default;
+diff --git a/esm/directives/httpOperation.js b/esm/directives/httpOperation.js
+index 329424bf57ffd961964530266b644f59636da46f..94c63c2b1eeca4714e6b2003654e69fa2289cbf0 100644
+--- a/esm/directives/httpOperation.js
++++ b/esm/directives/httpOperation.js
+@@ -188,7 +188,7 @@ export function addHTTPRootFieldResolver(schema, field, globalLogger = new Defau
+         if (queryParamArgMap) {
+             for (const queryParamName in queryParamArgMap) {
+                 const argName = queryParamArgMap[queryParamName];
+-                let argValue = args[argName];
++                let argValue = resolveDataByUnionInputType(args[argName], field.args?.find(arg => arg.name === argName)?.type, schema);
+                 if (argValue != null) {
+                     // Somehow it doesn't serialize URLs so we need to do it manually.
+                     if (argValue instanceof URL) {

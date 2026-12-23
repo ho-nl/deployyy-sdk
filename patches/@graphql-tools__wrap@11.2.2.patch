@@ -1,0 +1,363 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+deleted file mode 100644
+index 072a639e16943d32cf789ee3209e01534bb5704c..0000000000000000000000000000000000000000
+diff --git a/dist/index.cjs b/dist/index.cjs
+index 8fcc5d7e3f023a1a8fa65c41c4d4c75dfcf1c2cd..755db753d5f7e781ab6c7112d15f84bf0ea2ff4e 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -302,6 +302,7 @@ class RenameRootTypes {
+ class TransformCompositeFields {
+   fieldTransformer;
+   fieldNodeTransformer;
++  skipSelectionSet;
+   dataTransformer;
+   errorsTransformer;
+   transformedSchema;
+@@ -382,6 +383,7 @@ class TransformCompositeFields {
+       document,
+       graphql.visitWithTypeInfo(this._getTypeInfo(), {
+         [graphql.Kind.SELECTION_SET]: {
++          enter: (node) => this.skipSelectionSet?.(node) ? false : void 0,
+           leave: (node) => this.transformSelectionSet(
+             node,
+             this._getTypeInfo(),
+@@ -389,7 +391,16 @@ class TransformCompositeFields {
+             transformationContext
+           )
+         }
+-      })
++      }),
++      {
++        Document: ["definitions"],
++        OperationDefinition: ["selectionSet"],
++        FragmentDefinition: ["selectionSet"],
++        InlineFragment: ["selectionSet"],
++        SelectionSet: ["selections"],
++        Field: ["selectionSet"],
++        FragmentSpread: []
++      }
+     );
+   }
+   transformSelectionSet(node, typeInfo, fragments, transformationContext) {
+@@ -462,6 +473,10 @@ class TransformCompositeFields {
+         }
+       });
+     }
++    if (newSelections.length === node.selections.length &&
++        newSelections.every((selection, index) => selection === node.selections[index])) {
++      return void 0;
++    }
+     return {
+       ...node,
+       selections: newSelections
+@@ -1987,6 +2002,22 @@ class WrapType {
+   }
+ }
+ 
++const hoistFieldNames = utils.memoize1((node) => {
++  const names = new Set();
++  for (const child of node.definitions ?? node.selections ?? []) {
++    if (child.kind === graphql.Kind.FIELD) names.add(child.name.value);
++    if (child.selectionSet) {
++      for (const name of hoistFieldNames(child.selectionSet)) names.add(name);
++    }
++  }
++  return names;
++});
++const hasHoistTypenames = utils.memoize1((node) =>
++  node.selections.some(selection => selection.kind === graphql.Kind.FIELD &&
++    selection.name.value === "__typename" &&
++    (!selection.alias || selection.alias.value === "__typename")) &&
++  node.selections.every(selection => !selection.selectionSet || hasHoistTypenames(selection.selectionSet))
++);
+ class HoistField {
+   typeName;
+   newFieldName;
+@@ -1995,6 +2026,7 @@ class HoistField {
+   argFilters;
+   argLevels;
+   transformer;
++  transformedSchema;
+   constructor(typeName, pathConfig, newFieldName, alias = "__gqtlw__") {
+     this.typeName = typeName;
+     this.newFieldName = newFieldName;
+@@ -2056,11 +2088,15 @@ class HoistField {
+       },
+       originalWrappingSchema.getType(this.typeName)
+     );
+-    let [newSchema, targetFieldConfigMap] = utils.removeObjectFields(
+-      originalWrappingSchema,
+-      innerType.name,
+-      (fieldName) => fieldName === this.oldFieldName
+-    );
++    const preserveTarget = graphql.isInterfaceType(innerType) ||
++      innerType.getInterfaces().some(type => type.getFields()[this.oldFieldName] != null);
++    let [newSchema, targetFieldConfigMap] = preserveTarget
++      ? [originalWrappingSchema, innerType.toConfig().fields]
++      : utils.removeObjectFields(
++          originalWrappingSchema,
++          innerType.name,
++          (fieldName) => fieldName === this.oldFieldName
++        );
+     const targetField = targetFieldConfigMap[this.oldFieldName];
+     let resolve;
+     const hoistingToRootField = this.typeName === originalWrappingSchema.getQueryType()?.name || this.typeName === originalWrappingSchema.getMutationType()?.name;
+@@ -2110,18 +2146,60 @@ class HoistField {
+         Object.keys(parent).filter((key) => !isNaN(parseInt(key, 10))).map((key) => resolver(parent[key], args2, context, info))
+       );
+     }
+-    newSchema = utils.appendObjectFields(newSchema, this.typeName, {
+-      [this.newFieldName]: newTargetField
+-    });
+-    return this.transformer.transformSchema(newSchema, subschemaConfig);
++    newSchema = graphql.isInterfaceType(newSchema.getType(this.typeName))
++      ? utils.mapSchema(newSchema, {
++          [utils.MapperKind.INTERFACE_TYPE]: type => type.name === this.typeName
++            ? new graphql.GraphQLInterfaceType({
++                ...type.toConfig(),
++                fields: { ...type.toConfig().fields, [this.newFieldName]: newTargetField }
++              })
++            : void 0
++        })
++      : utils.appendObjectFields(newSchema, this.typeName, {
++          [this.newFieldName]: newTargetField
++        });
++    this.transformedSchema = this.transformer.transformSchema(newSchema, subschemaConfig);
++    this.transformer._getTransformer().skipSelectionSet = (node) =>
++      !hoistFieldNames(node).has(this.newFieldName) && hasHoistTypenames(node);
++    return this.transformedSchema;
+   }
+   transformRequest(originalRequest, delegationContext, transformationContext) {
+-    return this.transformer.transformRequest(
+-      originalRequest,
+-      delegationContext,
+-      transformationContext
+-    );
++    if (!hoistFieldNames(originalRequest.document).has(this.newFieldName)) {
++      return originalRequest;
++    }
++    const schema = this.transformedSchema;
++    const pending = originalRequest.document.definitions.flatMap(definition => {
++      const type = definition.kind === graphql.Kind.OPERATION_DEFINITION
++        ? schema.getRootType(definition.operation)
++        : definition.kind === graphql.Kind.FRAGMENT_DEFINITION
++          ? schema.getType(definition.typeCondition.name.value)
++          : void 0;
++      return type ? [[definition.selectionSet, type]] : [];
++    });
++    while (pending.length) {
++      const [selectionSet, type] = pending.pop();
++      for (const selection of selectionSet.selections) {
++        if (selection.kind === graphql.Kind.FIELD) {
++          if (type.name === this.typeName && selection.name.value === this.newFieldName) {
++            return this.transformer.transformRequest(
++              originalRequest, delegationContext, transformationContext
++            );
++          }
++          if (selection.selectionSet && hoistFieldNames(selection.selectionSet).has(this.newFieldName)) {
++            const field = type.getFields?.()[selection.name.value];
++            if (field) pending.push([selection.selectionSet, graphql.getNamedType(field.type)]);
++          }
++        } else if (selection.kind === graphql.Kind.INLINE_FRAGMENT && hoistFieldNames(selection.selectionSet).has(this.newFieldName)) {
++          const fragmentType = selection.typeCondition
++            ? schema.getType(selection.typeCondition.name.value)
++            : type;
++          if (fragmentType) pending.push([selection.selectionSet, fragmentType]);
++        }
++      }
++    }
++    return originalRequest;
+   }
++
+   transformResult(originalResult, delegationContext, transformationContext) {
+     return this.transformer.transformResult(
+       originalResult,
+@@ -2179,7 +2257,7 @@ function unwrapValue(originalValue, alias) {
+     object = newValue[alias];
+   }
+   delete originalValue[alias];
+-  Object.assign(originalValue, newValue);
++  Object.assign(originalValue, newValue, { __typename: originalValue.__typename });
+   return originalValue;
+ }
+ function unwrapErrors(errors, alias) {
+diff --git a/dist/index.js b/dist/index.js
+index 5f98762f069f5fc93dad87175460237b0a59f187..23fea168455ef1079a68af2c0597a65fc4f31d41 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -300,6 +300,7 @@ class RenameRootTypes {
+ class TransformCompositeFields {
+   fieldTransformer;
+   fieldNodeTransformer;
++  skipSelectionSet;
+   dataTransformer;
+   errorsTransformer;
+   transformedSchema;
+@@ -380,6 +381,7 @@ class TransformCompositeFields {
+       document,
+       visitWithTypeInfo(this._getTypeInfo(), {
+         [Kind.SELECTION_SET]: {
++          enter: (node) => this.skipSelectionSet?.(node) ? false : void 0,
+           leave: (node) => this.transformSelectionSet(
+             node,
+             this._getTypeInfo(),
+@@ -387,7 +389,16 @@ class TransformCompositeFields {
+             transformationContext
+           )
+         }
+-      })
++      }),
++      {
++        Document: ["definitions"],
++        OperationDefinition: ["selectionSet"],
++        FragmentDefinition: ["selectionSet"],
++        InlineFragment: ["selectionSet"],
++        SelectionSet: ["selections"],
++        Field: ["selectionSet"],
++        FragmentSpread: []
++      }
+     );
+   }
+   transformSelectionSet(node, typeInfo, fragments, transformationContext) {
+@@ -460,6 +471,10 @@ class TransformCompositeFields {
+         }
+       });
+     }
++    if (newSelections.length === node.selections.length &&
++        newSelections.every((selection, index) => selection === node.selections[index])) {
++      return void 0;
++    }
+     return {
+       ...node,
+       selections: newSelections
+@@ -1985,6 +2000,22 @@ class WrapType {
+   }
+ }
+ 
++const hoistFieldNames = memoize1((node) => {
++  const names = new Set();
++  for (const child of node.definitions ?? node.selections ?? []) {
++    if (child.kind === Kind.FIELD) names.add(child.name.value);
++    if (child.selectionSet) {
++      for (const name of hoistFieldNames(child.selectionSet)) names.add(name);
++    }
++  }
++  return names;
++});
++const hasHoistTypenames = memoize1((node) =>
++  node.selections.some(selection => selection.kind === Kind.FIELD &&
++    selection.name.value === "__typename" &&
++    (!selection.alias || selection.alias.value === "__typename")) &&
++  node.selections.every(selection => !selection.selectionSet || hasHoistTypenames(selection.selectionSet))
++);
+ class HoistField {
+   typeName;
+   newFieldName;
+@@ -1993,6 +2024,7 @@ class HoistField {
+   argFilters;
+   argLevels;
+   transformer;
++  transformedSchema;
+   constructor(typeName, pathConfig, newFieldName, alias = "__gqtlw__") {
+     this.typeName = typeName;
+     this.newFieldName = newFieldName;
+@@ -2054,11 +2086,15 @@ class HoistField {
+       },
+       originalWrappingSchema.getType(this.typeName)
+     );
+-    let [newSchema, targetFieldConfigMap] = removeObjectFields(
+-      originalWrappingSchema,
+-      innerType.name,
+-      (fieldName) => fieldName === this.oldFieldName
+-    );
++    const preserveTarget = isInterfaceType(innerType) ||
++      innerType.getInterfaces().some(type => type.getFields()[this.oldFieldName] != null);
++    let [newSchema, targetFieldConfigMap] = preserveTarget
++      ? [originalWrappingSchema, innerType.toConfig().fields]
++      : removeObjectFields(
++          originalWrappingSchema,
++          innerType.name,
++          (fieldName) => fieldName === this.oldFieldName
++        );
+     const targetField = targetFieldConfigMap[this.oldFieldName];
+     let resolve;
+     const hoistingToRootField = this.typeName === originalWrappingSchema.getQueryType()?.name || this.typeName === originalWrappingSchema.getMutationType()?.name;
+@@ -2108,18 +2144,60 @@ class HoistField {
+         Object.keys(parent).filter((key) => !isNaN(parseInt(key, 10))).map((key) => resolver(parent[key], args2, context, info))
+       );
+     }
+-    newSchema = appendObjectFields(newSchema, this.typeName, {
+-      [this.newFieldName]: newTargetField
+-    });
+-    return this.transformer.transformSchema(newSchema, subschemaConfig);
++    newSchema = isInterfaceType(newSchema.getType(this.typeName))
++      ? mapSchema(newSchema, {
++          [MapperKind.INTERFACE_TYPE]: type => type.name === this.typeName
++            ? new GraphQLInterfaceType({
++                ...type.toConfig(),
++                fields: { ...type.toConfig().fields, [this.newFieldName]: newTargetField }
++              })
++            : void 0
++        })
++      : appendObjectFields(newSchema, this.typeName, {
++          [this.newFieldName]: newTargetField
++        });
++    this.transformedSchema = this.transformer.transformSchema(newSchema, subschemaConfig);
++    this.transformer._getTransformer().skipSelectionSet = (node) =>
++      !hoistFieldNames(node).has(this.newFieldName) && hasHoistTypenames(node);
++    return this.transformedSchema;
+   }
+   transformRequest(originalRequest, delegationContext, transformationContext) {
+-    return this.transformer.transformRequest(
+-      originalRequest,
+-      delegationContext,
+-      transformationContext
+-    );
++    if (!hoistFieldNames(originalRequest.document).has(this.newFieldName)) {
++      return originalRequest;
++    }
++    const schema = this.transformedSchema;
++    const pending = originalRequest.document.definitions.flatMap(definition => {
++      const type = definition.kind === Kind.OPERATION_DEFINITION
++        ? schema.getRootType(definition.operation)
++        : definition.kind === Kind.FRAGMENT_DEFINITION
++          ? schema.getType(definition.typeCondition.name.value)
++          : void 0;
++      return type ? [[definition.selectionSet, type]] : [];
++    });
++    while (pending.length) {
++      const [selectionSet, type] = pending.pop();
++      for (const selection of selectionSet.selections) {
++        if (selection.kind === Kind.FIELD) {
++          if (type.name === this.typeName && selection.name.value === this.newFieldName) {
++            return this.transformer.transformRequest(
++              originalRequest, delegationContext, transformationContext
++            );
++          }
++          if (selection.selectionSet && hoistFieldNames(selection.selectionSet).has(this.newFieldName)) {
++            const field = type.getFields?.()[selection.name.value];
++            if (field) pending.push([selection.selectionSet, getNamedType(field.type)]);
++          }
++        } else if (selection.kind === Kind.INLINE_FRAGMENT && hoistFieldNames(selection.selectionSet).has(this.newFieldName)) {
++          const fragmentType = selection.typeCondition
++            ? schema.getType(selection.typeCondition.name.value)
++            : type;
++          if (fragmentType) pending.push([selection.selectionSet, fragmentType]);
++        }
++      }
++    }
++    return originalRequest;
+   }
++
+   transformResult(originalResult, delegationContext, transformationContext) {
+     return this.transformer.transformResult(
+       originalResult,
+@@ -2177,7 +2255,7 @@ function unwrapValue(originalValue, alias) {
+     object = newValue[alias];
+   }
+   delete originalValue[alias];
+-  Object.assign(originalValue, newValue);
++  Object.assign(originalValue, newValue, { __typename: originalValue.__typename });
+   return originalValue;
+ }
+ function unwrapErrors(errors, alias) {

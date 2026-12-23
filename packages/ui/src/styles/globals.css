@@ -1,0 +1,1510 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./dotmatrix-loader.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Polaris paints hover styles on a wide screen or a fine pointer only, and
+   never on a disabled control. */
+@custom-variant hover {
+  @media (min-width: 48rem), (pointer: fine) {
+    &:hover:where(:not([aria-disabled="true"])) {
+      @slot;
+    }
+  }
+}
+
+/* The sidebar on its icon rail: collapsed (`data-collapsible="icon"`), an open
+   secondary sidebar (`data-sidebar-secondary="open"`), the stored override on
+   the root (`data-sidebar-override`, SidebarProvider), and before hydration a
+   `data-sidebar-mode` marker (`SidebarModePaint`). */
+@custom-variant sidebar-folded (&:is([data-slot="sidebar-wrapper"]:has([data-collapsible="icon"]) *, [data-slot="sidebar-wrapper"]:has([data-sidebar-secondary="open"]) *, :root:has([data-sidebar-mode="override-close"]) [data-slot="sidebar-wrapper"] *, :root[data-sidebar-override="close"]:not(:has([data-sidebar-mode="override-open"])) [data-slot="sidebar-wrapper"] *, :root:not([data-sidebar-override]):has([data-sidebar-mode="prefer-close"]) [data-slot="sidebar-wrapper"] *));
+
+@custom-variant sidebar-secondary (&:is([data-slot="sidebar-wrapper"]:has([data-sidebar-secondary="open"]) *));
+
+::view-transition-group(.console-shell) {
+  animation-duration: 250ms;
+  animation-timing-function: var(--ease-emphasized);
+}
+
+::view-transition-old(.console-shell),
+::view-transition-new(.console-shell) {
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+}
+
+:root:not([data-layout-transition])::view-transition-group(console-panel),
+:root:not([data-layout-transition])::view-transition-new(console-panel) {
+  animation: none;
+}
+
+:root:not([data-layout-transition])::view-transition-old(console-panel) {
+  display: none;
+}
+
+/* A streamed Suspense boundary reveals in a view transition, whose snapshots paint above the page. Under the backdrop
+   of a drawer, each view transition outside a layout transition shows the new state at once, and the backdrop and the
+   drawer have groups of their own above the other groups. */
+:root:not([data-layout-transition])
+  :is([data-slot="drawer-overlay"], [data-slot="drawer-popup"]) {
+  view-transition-name: match-element;
+  view-transition-class: drawer;
+}
+
+:root:not([data-layout-transition])::view-transition-group(.drawer) {
+  z-index: 1;
+}
+
+:root:not([data-layout-transition]):has(
+    [data-slot="drawer-overlay"]
+  )::view-transition-group(*),
+:root:not([data-layout-transition]):has(
+    [data-slot="drawer-overlay"]
+  )::view-transition-new(*) {
+  animation: none;
+}
+
+:root:not([data-layout-transition]):has(
+    [data-slot="drawer-overlay"]
+  )::view-transition-old(*) {
+  display: none;
+}
+
+/* A layout transition (`layoutTransition()`): the page panel, each drawer and the right panel have a name, and the
+   browser moves each snapshot from its painted box to its new box. */
+:root[data-layout-transition] [data-layout-panel="page"] {
+  view-transition-name: console-page;
+}
+
+:root[data-layout-transition] [data-layout-panel="drawer"] {
+  view-transition-name: match-element;
+  view-transition-class: console-drawer;
+}
+
+:root[data-layout-transition] [data-layout-panel="aside"] {
+  view-transition-name: console-aside;
+}
+
+:root[data-layout-transition]::view-transition-group(*) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-emphasized);
+}
+
+:root[data-layout-transition="close"]::view-transition-group(*) {
+  animation-duration: 500ms;
+}
+
+/* The content of a page with the width `small` or `base` moves to its new place inside the page panel. */
+:root[data-layout-transition]
+  [data-layout-panel="page"]
+  :is([data-page-width="small"], [data-page-width="base"]) {
+  view-transition-name: console-page-content;
+  view-transition-group: nearest;
+}
+
+/* The page panel draws its own surface while it changes its size, so its rounded box resizes under its content. */
+:root[data-layout-transition]::view-transition-group(console-page) {
+  background: var(--background);
+}
+
+/* A panel that changes its size keeps the scale of its content, and its box cuts the snapshot. */
+:root[data-layout-transition]::view-transition-group(console-page),
+:root[data-layout-transition]::view-transition-group(.console-drawer),
+:root[data-layout-transition]::view-transition-group(console-aside),
+:root[data-layout-transition]::view-transition-group(console-panel) {
+  overflow: clip;
+  border-radius: var(--radius-container);
+  corner-shape: var(--corner-shape);
+}
+
+:root[data-layout-transition]::view-transition-old(*),
+:root[data-layout-transition]::view-transition-new(*) {
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+}
+
+/* The snapshot of the right panel or a drawer in the split panel that opens shows the `console-panel-in` animation of the element itself. A panel that closes fades out. */
+:root[data-layout-transition]::view-transition-new(.console-drawer):only-child,
+:root[data-layout-transition]::view-transition-new(console-aside):only-child {
+  animation: none;
+}
+
+:root[data-layout-transition]::view-transition-old(*):only-child {
+  animation: 250ms var(--ease-emphasized) both console-panel-out;
+}
+
+@keyframes console-panel-in {
+  from {
+    opacity: 0;
+    scale: 0.975;
+    filter: blur(1px);
+  }
+}
+
+@keyframes console-panel-out {
+  to {
+    opacity: 0;
+    scale: 0.975;
+    filter: blur(1px);
+  }
+}
+
+@keyframes sidebar-secondary-enter {
+  from {
+    opacity: 0;
+    translate: -0.75rem 0;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+  }
+}
+
+@keyframes sidebar-item-enter {
+  from {
+    opacity: 0;
+    translate: -0.75rem 0;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+  }
+}
+
+/* Shopify-style staggered navigation entrance: runs once on reveal and never
+   re-triggers on scope changes. */
+[data-sidebar-reveal="pending"] [data-nav-stagger] {
+  opacity: 0;
+  translate: -1rem 0;
+  filter: blur(2px);
+}
+
+[data-sidebar-reveal="revealed"] [data-nav-stagger] {
+  opacity: 1;
+  translate: 0 0;
+  filter: blur(0);
+  transition:
+    opacity 400ms var(--ease-emphasized),
+    translate 400ms var(--ease-emphasized),
+    filter 400ms var(--ease-emphasized);
+  transition-delay: calc(min(var(--nav-index, 0), 18) * 12ms);
+}
+
+/* Submenu and collapsible section CSS grid accordion (0fr -> 1fr). */
+[data-slot="sidebar-menu-sub-collapse"],
+[data-slot="sidebar-section-collapse"] {
+  display: grid;
+  grid-template-rows: 0fr;
+  contain: layout paint;
+  transition: grid-template-rows 250ms var(--ease-emphasized);
+}
+
+[data-slot="sidebar-menu-sub-collapse"][data-open="true"],
+[data-slot="sidebar-section-collapse"][data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+/* Shopify Settings '< Settings' -> '< Back' 3D perspective roll on hover. */
+[data-slot="sidebar-back-stage"] {
+  display: grid;
+  grid-template-areas: "label";
+  perspective: 50px;
+}
+
+[data-slot="sidebar-back-context"],
+[data-slot="sidebar-back-label"] {
+  grid-area: label;
+  transform-origin: center center -10px;
+  transition:
+    visibility 400ms var(--ease-emphasized),
+    opacity 400ms var(--ease-emphasized),
+    filter 400ms var(--ease-emphasized),
+    transform 400ms var(--ease-emphasized);
+}
+
+[data-slot="sidebar-back-label"] {
+  visibility: hidden;
+  opacity: 0;
+  filter: blur(3px);
+  transform: rotateX(-90deg);
+}
+
+.group\/back:is(:hover, :focus-visible) [data-slot="sidebar-back-context"] {
+  visibility: hidden;
+  opacity: 0;
+  filter: blur(3px);
+  transform: rotateX(90deg);
+}
+
+.group\/back:is(:hover, :focus-visible) [data-slot="sidebar-back-label"] {
+  visibility: visible;
+  opacity: 1;
+  filter: blur(0);
+  transform: none;
+}
+
+[data-slot="sidebar-menu-sub-collapse"] [data-slot="sidebar-menu-sub-item"] {
+  opacity: 0;
+  translate: -0.25rem 0;
+  filter: blur(2px);
+  transition: opacity 150ms var(--ease-emphasized);
+}
+
+[data-slot="sidebar-menu-sub-collapse"][data-open="true"]
+  [data-slot="sidebar-menu-sub-item"] {
+  opacity: 1;
+  translate: 0 0;
+  filter: blur(0);
+  transition:
+    opacity 400ms var(--ease-emphasized),
+    translate 400ms var(--ease-emphasized),
+    filter 400ms var(--ease-emphasized);
+  transition-delay: calc(40ms + min(var(--subnav-index, 0), 10) * 25ms);
+}
+
+[data-sidebar-secondary="open"] [data-secondary-stagger] {
+  animation: sidebar-item-enter 320ms var(--ease-emphasized) both;
+  animation-delay: calc(40ms + min(var(--nav-index, 0), 14) * 14ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.console-shell),
+  ::view-transition-old(.console-shell),
+  ::view-transition-new(.console-shell) {
+    animation-duration: 0s;
+  }
+
+  [data-sidebar-reveal="pending"] [data-nav-stagger],
+  [data-sidebar-reveal="revealed"] [data-nav-stagger],
+  [data-slot="sidebar-menu-sub-collapse"],
+  [data-slot="sidebar-section-collapse"],
+  [data-slot="sidebar-menu-sub-collapse"] [data-slot="sidebar-menu-sub-item"],
+  [data-slot="sidebar-menu-sub-collapse"][data-open="true"]
+    [data-slot="sidebar-menu-sub-item"],
+  [data-slot="sidebar-back-context"],
+  [data-slot="sidebar-back-label"],
+  [data-sidebar-secondary="open"] [data-secondary-stagger] {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    translate: 0 0;
+    filter: none;
+  }
+
+  [data-slot="sidebar-back-label"] {
+    opacity: 0;
+    transform: none;
+  }
+
+  .group\/back:is(:hover, :focus-visible) [data-slot="sidebar-back-context"] {
+    opacity: 0;
+    transform: none;
+  }
+
+  .group\/back:is(:hover, :focus-visible) [data-slot="sidebar-back-label"] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The drop place of a dragged row (useReorder): a line with a ring at each end, on the edge between two rows. */
+[data-drop] {
+  position: relative;
+}
+
+[data-drop]::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  z-index: 10;
+  height: 8px;
+  background:
+    radial-gradient(
+      circle at 4px 50%,
+      transparent 2px,
+      var(--ring) 2px 4px,
+      transparent 4.5px
+    ),
+    radial-gradient(
+      circle at calc(100% - 4px) 50%,
+      transparent 2px,
+      var(--ring) 2px 4px,
+      transparent 4.5px
+    ),
+    linear-gradient(var(--ring), var(--ring)) center / calc(100% - 16px) 2px
+      no-repeat;
+}
+
+[data-drop="before"]::after {
+  top: -4px;
+}
+
+[data-drop="after"]::after {
+  bottom: -4px;
+}
+
+/* A list from left to right, with a gap of 6px: the line stands upright in the gap. */
+[data-drop-axis="x"]::after {
+  inset-block: 0;
+  inset-inline: auto;
+  width: 8px;
+  height: auto;
+  background:
+    radial-gradient(
+      circle at 50% 4px,
+      transparent 2px,
+      var(--ring) 2px 4px,
+      transparent 4.5px
+    ),
+    radial-gradient(
+      circle at 50% calc(100% - 4px),
+      transparent 2px,
+      var(--ring) 2px 4px,
+      transparent 4.5px
+    ),
+    linear-gradient(var(--ring), var(--ring)) center / 2px calc(100% - 16px)
+      no-repeat;
+}
+
+[data-drop="before"][data-drop-axis="x"]::after {
+  left: -7px;
+}
+
+[data-drop="after"][data-drop-axis="x"]::after {
+  right: -7px;
+}
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-secondary: var(--border-secondary);
+  --color-border-hover: var(--border-hover);
+  --color-segmented: var(--segmented);
+  --color-segment: var(--segment);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-active: var(--secondary-active);
+  --color-surface-active: var(--surface-active);
+  --color-icon-secondary: var(--icon-secondary);
+  --color-icon-secondary-hover: var(--icon-secondary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-disabled: var(--disabled);
+  --color-disabled-foreground: var(--disabled-foreground);
+  --color-disabled-strong: var(--disabled-strong);
+  --color-disabled-strong-foreground: var(--disabled-strong-foreground);
+  --color-critical: var(--critical);
+  --color-critical-surface: var(--critical-surface);
+  --color-critical-foreground: var(--critical-foreground);
+  --color-critical-secondary: var(--critical-secondary);
+  --color-critical-fill: var(--critical-fill);
+  --color-critical-on-fill: var(--critical-on-fill);
+  --color-button-critical: var(--button-critical);
+  --color-button-critical-hover: var(--button-critical-hover);
+  --color-button-critical-active: var(--button-critical-active);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-secondary: var(--warning-secondary);
+  --color-warning-fill: var(--warning-fill);
+  --color-warning-on-fill: var(--warning-on-fill);
+  --color-waiting-fill: var(--waiting-fill);
+  --color-waiting-on-fill: var(--waiting-on-fill);
+  --color-info: var(--info);
+  --color-info-surface: var(--info-surface);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-secondary: var(--info-secondary);
+  --color-info-fill: var(--info-fill);
+  --color-info-on-fill: var(--info-on-fill);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-secondary: var(--success-secondary);
+  --color-success-fill: var(--success-fill);
+  --color-success-on-fill: var(--success-on-fill);
+  --radius-container: var(--border-radius-container);
+  --radius-control: var(--border-radius-control);
+  --radius-element: var(--border-radius-element);
+  --radius-option: var(--border-radius-option);
+  --radius-tag: var(--border-radius-tag);
+  --radius-tag-inner: var(--border-radius-tag-inner);
+  --radius-popover: var(--border-radius-popover);
+  --radius-dialog: var(--border-radius-dialog);
+  --shadow-container: var(--box-shadow-container);
+  --shadow-input: var(--box-shadow-input);
+  --shadow-input-strong: var(--box-shadow-input-strong);
+  --shadow-input-focus: var(--box-shadow-input-focus);
+  --shadow-input-critical: var(--box-shadow-input-critical);
+  --shadow-input-critical-focus: var(--box-shadow-input-critical-focus);
+  --shadow-input-disabled: var(--box-shadow-input-disabled);
+  --shadow-button: var(--box-shadow-button);
+  --shadow-button-page: var(--box-shadow-button-page);
+  --shadow-choice-checked: var(--box-shadow-choice-checked);
+  --shadow-popover: var(--box-shadow-popover);
+  --shadow-dialog: var(--box-shadow-dialog);
+  --shadow-toast: var(--box-shadow-toast);
+  --shadow-save-bar: var(--box-shadow-save-bar);
+  --shadow-button-inset: var(--box-shadow-button-inset);
+  --shadow-button-primary-critical: var(--box-shadow-button-primary-critical);
+  --shadow-button-primary-critical-hover: var(
+    --box-shadow-button-primary-critical-hover
+  );
+  --shadow-button-primary-critical-inset: var(
+    --box-shadow-button-primary-critical-inset
+  );
+  --shadow-nav-selected: var(--box-shadow-nav-selected);
+  --shadow-segmented: var(--box-shadow-segmented);
+  --shadow-segment: var(--box-shadow-segment);
+  --shadow-input-hover: var(--box-shadow-input-hover);
+  --shadow-input-strong-hover: var(--box-shadow-input-strong-hover);
+  --ease-emphasized: cubic-bezier(0.2, 0.8, 0, 1);
+  --ease-choice: cubic-bezier(0.19, 0.91, 0.38, 1);
+  --ease-spring: linear(
+    0 0%,
+    0.006 1.4%,
+    0.025 2.8%,
+    0.101 6.1%,
+    0.539 18.9%,
+    0.721 25.3%,
+    0.849 31.5%,
+    0.937 38.1%,
+    0.993 45.7%,
+    1.048 54.5%,
+    1.077 64.8%,
+    1.067 77.2%,
+    1.027 91.1%,
+    1 100%
+  );
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-heading: 0.9375rem;
+  --text-heading--line-height: 1.375rem;
+  --text-heading--font-weight: 500;
+  /* Polaris `s-page inlineSize="small"`: the width of a settings page. */
+  --container-settings: 49rem;
+  /* The card grid of the Shopify home page: three cards of 300px with a 16px gap. */
+  --container-sources: 58.5rem;
+  /* A big number, such as a price or a metric value: the Shopify analytics metric. */
+  --text-metric: 1.375rem;
+  --text-metric--line-height: 1.75rem;
+  --text-metric--font-weight: 500;
+  --text-caption: 0.6875rem;
+  --text-caption--line-height: 0.875rem;
+  --text-caption--letter-spacing: 0;
+  --text-page-title: 1.625rem;
+  --text-page-title--line-height: 2rem;
+  --text-page-title--letter-spacing: -0.02em;
+  --text-page-title--font-weight: 500;
+  /* The section headings of the source page, as vercel.com/new. */
+  --text-display: 1.75rem;
+  --text-display--line-height: 1.2;
+  --text-display--letter-spacing: -0.025em;
+  --text-display--font-weight: 500;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #101010;
+  --card: #ffffff;
+  --card-foreground: #101010;
+  --popover: #ffffff;
+  --popover-foreground: #101010;
+  --primary: var(--ring);
+  --primary-foreground: #ffffff;
+  --secondary: #ebebeb;
+  --secondary-foreground: #101010;
+  --secondary-hover: #dddddd;
+  --secondary-active: #d0d0d0;
+  --surface-active: #f2f2f2;
+  --icon-secondary: #606060;
+  --icon-secondary-hover: #4a4a4a;
+  --muted: #f7f7f7;
+  --muted-foreground: #4a4a4a;
+  --accent: #f7f7f7;
+  --accent-foreground: #101010;
+  --destructive: #ce1f18;
+  --border: #dddddd;
+  --border-strong: #8c8c8c;
+  --border-secondary: #f2f2f2;
+  --border-hover: #d0d0d0;
+  --segmented: #f2f2f2;
+  --segment: #ffffff;
+  --input: rgb(0 0 0 / 0.13);
+  --ring: #005bd3;
+  --button-primary: #303030;
+  --button-primary-foreground: #ffffff;
+  --disabled: rgb(0 0 0 / 0.03);
+  --disabled-foreground: #a6a6a6;
+  --disabled-strong: rgb(0 0 0 / 0.13);
+  --disabled-strong-foreground: #ffffff;
+  --chart-1: oklch(0.809 0.105 251.813);
+  --chart-2: oklch(0.623 0.214 259.815);
+  --chart-3: oklch(0.546 0.245 262.881);
+  --chart-4: oklch(0.488 0.243 264.376);
+  --chart-5: oklch(0.424 0.199 265.638);
+  /* One color per series of a categorical chart, in this order. */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --series-7: #6250d6;
+  --series-8: #e34948;
+  --series-9: #0891b2;
+  --series-10: #b83fc4;
+  --series-11: #9a5b2e;
+  --series-12: #4f6d8f;
+  --series-other: oklch(0.708 0 0);
+  --radius: 0.625rem;
+  /* The frame and its navigation are dark in both themes, as in the Shopify admin. */
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #dcdcdc;
+  --sidebar-muted-foreground: #a6a6a6;
+  --sidebar-primary: #86b4ff;
+  --sidebar-primary-foreground: var(--sidebar);
+  --sidebar-hover: rgb(255 255 255 / 0.06);
+  --sidebar-accent: rgb(255 255 255 / 0.11);
+  --sidebar-accent-foreground: #fcfcfc;
+  --sidebar-border: rgb(255 255 255 / 0.09);
+  --sidebar-ring: #4b8ef9;
+
+  /* Polaris admin-next (cdn.shopify.com/shopifycloud/polaris-2.0.js). A
+       block stands apart from the page by its shadow, never by an outline. */
+  /* The superellipse is for a radius below full; a pill keeps the round corner, as Polaris measures superellipse(1). */
+  --corner-shape: superellipse(1.333);
+  --border-radius-container: 1.25rem;
+  --border-radius-control: 0.625rem;
+  --border-radius-element: 0.5rem;
+  --border-radius-option: 0.5rem;
+  --border-radius-tag: 0.375rem;
+  /* The corners where the name and the value of a filter token meet. */
+  --border-radius-tag-inner: 0.125rem;
+  --border-radius-popover: 0.75rem;
+  --border-radius-dialog: 1.25rem;
+  --box-shadow-container:
+    0 0 2px rgb(0 0 0 / 0.24), 0 2px 12px rgb(0 0 0 / 0.02),
+    0 4px 16px rgb(0 0 0 / 0.02), 0 4px 48px rgb(0 0 0 / 0.02);
+  --box-shadow-input:
+    0 2px 3px -1px rgb(0 0 0 / 0.04), 0 3px 4px -1.5px rgb(0 0 0 / 0.04),
+    0 0 0 1px rgb(0 0 0 / 0.13);
+  --box-shadow-input-strong:
+    0 2px 3px -1px rgb(0 0 0 / 0.04), 0 3px 4px -1.5px rgb(0 0 0 / 0.04),
+    0 0 0 1px rgb(0 0 0 / 0.2);
+  --box-shadow-input-focus:
+    0 2px 3px -1px rgb(0 0 0 / 0.04), 0 3px 4px -1.5px rgb(0 0 0 / 0.04),
+    0 4px 5px -2px rgb(0 0 0 / 0.04), 0 0 0 1px var(--ring),
+    0 0 0 3px color-mix(in srgb, var(--ring) 6%, transparent),
+    0 4px 20px 2px color-mix(in srgb, var(--ring) 6%, transparent),
+    inset 0 0 8px 1px color-mix(in srgb, var(--ring) 5%, transparent);
+  --box-shadow-input-critical:
+    0 0 0 1px #eb0014, 0 4px 5px -2px rgb(0 0 0 / 0.04),
+    0 3px 4px -1.5px rgb(0 0 0 / 0.04), 0 2px 3px -1px rgb(0 0 0 / 0.04),
+    inset 0 0 8px 1px rgb(224 61 80 / 0.05);
+  --box-shadow-input-critical-focus:
+    inset 0 0 8px 1px rgb(255 43 58 / 0.05), 0 0 0 3px rgb(255 43 58 / 0.14),
+    0 0 0 1px #ff2b3a, 0 4px 5px -2px rgb(0 0 0 / 0.04),
+    0 3px 4px -1.5px rgb(0 0 0 / 0.04), 0 2px 3px -1px rgb(0 0 0 / 0.04);
+  --box-shadow-input-disabled: 0 0 0 1px rgb(0 0 0 / 0.1);
+  --box-shadow-button: none;
+  --button-glow:
+    radial-gradient(
+      50% 50% at 50% 0%,
+      rgb(255 255 255 / 0.2) 0%,
+      rgb(255 255 255 / 0) 100%
+    ),
+    radial-gradient(
+      49.59% 37.11% at 50.41% 101.56%,
+      rgb(255 255 255 / 0.15) 0%,
+      rgb(255 255 255 / 0) 66.46%
+    );
+  --box-shadow-button-page:
+    0 0 0 1px rgb(0 0 0 / 0.07), 0 2px 20px rgb(0 0 0 / 0.03),
+    0 5px 20px rgb(0 0 0 / 0.03), 0 8px 60px rgb(0 0 0 / 0.03);
+  --box-shadow-choice-checked:
+    0 1px 1px -0.5px rgb(0 0 0 / 0.13), inset 0 0 0 0.5px rgb(0 0 0 / 0.4),
+    inset 0 1.5px 2px -1px rgb(255 255 255 / 0.42);
+  --box-shadow-popover:
+    0 2px 2px -1px rgb(0 0 0 / 0.06), 0 3px 4px -2px rgb(0 0 0 / 0.06),
+    0 6px 8px -3px rgb(0 0 0 / 0.06), 0 12px 16px -4px rgb(0 0 0 / 0.06),
+    0 0 0 1px rgb(0 0 0 / 0.08);
+  --box-shadow-dialog:
+    0 2px 3px -1px rgb(0 0 0 / 0.06), 0 4px 6px -2px rgb(0 0 0 / 0.06),
+    0 8px 12px -4px rgb(0 0 0 / 0.06), 0 16px 24px -6px rgb(0 0 0 / 0.06),
+    0 32px 48px -8px rgb(0 0 0 / 0.06), 0 0 0 1px rgb(0 0 0 / 0.08);
+  --box-shadow-segmented:
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.02), 0 0 0 1px rgb(255 255 255 / 0.55),
+    0 1px 0 #ffffff, 0 0 8px rgb(0 0 0 / 0.02),
+    inset 0 1px 2px rgb(0 0 0 / 0.02);
+  --box-shadow-segment:
+    0 1px 1px -0.5px rgb(0 0 0 / 0.06), 0 2px 2px -1px rgb(0 0 0 / 0.06),
+    0 4px 4px -2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.06);
+  --box-shadow-nav-selected:
+    inset 0 0 0 1px rgb(255 255 255 / 0.02),
+    inset 0 1px 1px rgb(255 255 255 / 0.06),
+    inset 0 0 12px 1px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.1),
+    0 0 0 1px rgb(0 0 0 / 0.1);
+  --box-shadow-button-inset:
+    inset 0 2px 6px -1px rgb(0 0 0 / 0.07),
+    inset 0 3px 2px -2px rgb(0 0 0 / 0.05),
+    inset 0 2px 3px -2px rgb(0 0 0 / 0.03),
+    inset 0 1px 1px -0.5px rgb(0 0 0 / 0.06),
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.05);
+  --box-shadow-button-primary-critical:
+    0 1px 0.5px -0.5px rgb(229 0 0 / 0.16),
+    0 1px 2px -0.5px rgb(229 0 0 / 0.16), 0 4px 6px -2px rgb(229 0 0 / 0.16),
+    0 2px 3px -1.5px rgb(255 0 0 / 0.1), inset 0 0 4px 1px #f50000,
+    inset 0 0 4px 2px rgb(255 255 255 / 0.1),
+    inset 0 0 12px -6px rgb(255 255 255 / 0.75);
+  --box-shadow-button-primary-critical-hover:
+    0 1px 0.5px -0.5px rgb(229 0 0 / 0.12),
+    0 1px 2px -0.5px rgb(229 0 0 / 0.12), 0 4px 6px -2px rgb(229 0 0 / 0.12),
+    0 2px 3px -1.5px rgb(255 0 0 / 0.12), inset 0 0 4px 1px #f50000,
+    inset 0 0 4px 2px rgb(255 255 255 / 0.1),
+    inset 0 0 12px -6px rgb(255 255 255 / 0.75);
+  --box-shadow-button-primary-critical-inset:
+    0 1px 0.5px -0.5px rgb(0 0 0 / 0.13),
+    inset 0 0 12px -6px rgb(255 255 255 / 0.75),
+    inset 0 0 4px 2px rgb(255 255 255 / 0.1), inset 0 0 4px 1px #e0000b;
+  --box-shadow-input-hover: var(--box-shadow-input);
+  --box-shadow-input-strong-hover: var(--box-shadow-input-strong);
+  --box-shadow-toast:
+    0 2px 4px -1px rgb(0 0 0 / 0.08), 0 4px 8px -2px rgb(0 0 0 / 0.08),
+    0 8px 16px -4px rgb(0 0 0 / 0.08), 0 16px 32px -8px rgb(0 0 0 / 0.08),
+    0 32px 64px -16px rgb(0 0 0 / 0.08), 0 64px 128px -32px rgb(0 0 0 / 0.08),
+    0 0 0 1px rgb(0 0 0 / 0.08);
+  /* Polaris floating bar elevation: crisp contact lift + soft ambient shadow for floating pills on light surfaces. */
+  --box-shadow-save-bar:
+    0 1px 2px rgb(0 0 0 / 0.12), 0 4px 10px -2px rgb(0 0 0 / 0.14),
+    0 12px 24px -6px rgb(0 0 0 / 0.18);
+
+  /* Tones: the icon, the banner surface with its title and body text, and
+       the badge fill with its text. */
+  --critical: #e2221a;
+  --critical-surface: #ffe7e6;
+  --critical-foreground: #360200;
+  --critical-secondary: #7e100c;
+  --critical-fill: #ffd0cc;
+  --critical-on-fill: #7e100c;
+  --button-critical: #ffe7e6;
+  --button-critical-hover: #ffd0cc;
+  --button-critical-active: #fcb5b1;
+  --button-primary-critical: #d82019;
+  --button-primary-critical-foreground: #ffffff;
+  --button-primary-critical-hover: #ce1f18;
+  --button-primary-critical-foreground-hover: #ffe7e6;
+  --warning: #ffd607;
+  --warning-surface: #fff5c5;
+  --warning-foreground: #312500;
+  --warning-secondary: #574100;
+  --warning-fill: #ffbf80;
+  --warning-on-fill: #6f2e01;
+  --waiting-fill: #ddd3ff;
+  --waiting-on-fill: #4a1fb8;
+  --info: #00b0de;
+  --info-surface: #d2f6fe;
+  --info-foreground: #002c38;
+  --info-secondary: #01596f;
+  --info-fill: #8ce1f8;
+  --info-on-fill: #01596f;
+  --success: #5ecb10;
+  --success-surface: #e8fcd9;
+  --success-foreground: #0f2400;
+  --success-secondary: #214b03;
+  --success-fill: #b3f782;
+  --success-on-fill: #214b03;
+}
+
+@media (color-gamut: p3) {
+  @supports (color: oklch(0 0 0)) {
+    :root:not(.dark) {
+      --destructive: oklch(0.5462 0.2365 28.88);
+      --critical: oklch(0.5849 0.2543 28.97);
+      --critical-surface: oklch(0.947 0.03 20.5);
+      --critical-foreground: oklch(0.2121 0.0942 30.9);
+      --critical-fill: oklch(0.897 0.0609 23.88);
+      --button-critical: oklch(0.947 0.03 20.5);
+      --button-critical-hover: oklch(0.897 0.0609 23.88);
+      --button-critical-active: oklch(0.8382 0.0956 22.58);
+      --button-primary-critical: oklch(0.5656 0.2454 28.92);
+      --button-primary-critical-hover: oklch(0.5462 0.2365 28.88);
+      --button-primary-critical-foreground-hover: oklch(0.947 0.03 20.5);
+      --warning: oklch(0.8849 0.2086 94.82);
+      --warning-surface: oklch(0.9662 0.0722 97.61);
+      --warning-foreground: oklch(0.2708 0.0638 90.28);
+      --warning-fill: oklch(0.8497 0.1229 65.04);
+      --info: oklch(0.7045 0.1543 225.11);
+      --info-surface: oklch(0.95 0.0448 212.63);
+      --info-foreground: oklch(0.2715 0.0576 221.37);
+      --info-fill: oklch(0.8637 0.1018 216.95);
+      --success: oklch(0.7477 0.2647 137.07);
+      --success-surface: oklch(0.9672 0.0599 131.73);
+      --success-foreground: oklch(0.2334 0.0796 134.14);
+      --success-fill: oklch(0.9053 0.1942 133.49);
+    }
+  }
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #eeeeee;
+  --card: #1a1a1a;
+  --card-foreground: #eeeeee;
+  --popover: #1a1a1a;
+  --popover-foreground: #eeeeee;
+  --primary: var(--sidebar-primary);
+  --primary-foreground: var(--background);
+  --secondary: #2f2f2f;
+  --secondary-foreground: #eeeeee;
+  --secondary-hover: #373737;
+  --secondary-active: #414141;
+  --surface-active: #282828;
+  --icon-secondary: #aaaaaa;
+  --icon-secondary-hover: #c6c6c6;
+  --muted: #282828;
+  --muted-foreground: #aaaaaa;
+  --accent: #222222;
+  --accent-foreground: #eeeeee;
+  --destructive: #f78086;
+  --border: rgb(255 255 255 / 0.09);
+  --border-strong: #585858;
+  --border-secondary: rgb(255 255 255 / 0.06);
+  --border-hover: rgb(255 255 255 / 0.18);
+  --segmented: #282828;
+  --segment: #414141;
+  --input: #585858;
+  --ring: #4b8ef9;
+  --button-primary: #e3e3e3;
+  --button-primary-foreground: #1a1a1a;
+  --disabled: rgb(255 255 255 / 0.06);
+  --disabled-foreground: #585858;
+  --disabled-strong: rgb(255 255 255 / 0.22);
+  --disabled-strong-foreground: #121212;
+  --chart-1: oklch(0.809 0.105 251.813);
+  --chart-2: oklch(0.623 0.214 259.815);
+  --chart-3: oklch(0.546 0.245 262.881);
+  --chart-4: oklch(0.488 0.243 264.376);
+  --chart-5: oklch(0.424 0.199 265.638);
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --series-8: #e66767;
+  --series-9: #22b8d4;
+  --series-10: #d06ddb;
+  --series-11: #c08457;
+  --series-12: #7d9bbd;
+  --series-other: oklch(0.556 0 0);
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #dcdcdc;
+  --sidebar-muted-foreground: #a6a6a6;
+  --sidebar-hover: rgb(255 255 255 / 0.06);
+  --sidebar-accent: rgb(255 255 255 / 0.11);
+  --sidebar-accent-foreground: #fcfcfc;
+  --sidebar-border: rgb(255 255 255 / 0.09);
+  --sidebar-ring: #4b8ef9;
+
+  --box-shadow-container:
+    0 0 0 1px rgb(220 220 220 / 0.14), 0 1px 0 rgb(255 255 255 / 0.03),
+    0 2.5px 0.5px rgb(0 0 0 / 0.34), 0 4px 4px -1.5px rgb(0 0 0 / 0.12),
+    0 5px 5px -2.5px rgb(0 0 0 / 0.24);
+  --box-shadow-input: inset 0 0 0 0.66px #585858;
+  --box-shadow-input-strong: inset 0 0 0 0.66px #585858;
+  --box-shadow-input-focus: inset 0 0 0 1px var(--ring);
+  --box-shadow-input-critical: inset 0 0 0 1px #f78086;
+  --box-shadow-input-critical-focus: inset 0 0 0 2px #f78086;
+  --box-shadow-input-disabled: none;
+  --box-shadow-button:
+    0 0 0 0.5px rgb(0 0 0 / 0.24), 0 1px 2px -0.5px rgb(0 0 0 / 0.12),
+    0 2px 3px -1.5px rgb(0 0 0 / 0.12), 0 4px 4px -2px rgb(0 0 0 / 0.12),
+    inset 0 1px 0 rgb(255 255 255 / 0.04),
+    inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    inset 0 4px 4px -2px rgb(255 255 255 / 0.04);
+  --button-glow: none;
+  --box-shadow-button-page: none;
+  --box-shadow-choice-checked: none;
+  --box-shadow-popover:
+    0 0 0 1px rgb(220 220 220 / 0.18), 0 1px 2px rgb(0 0 0 / 0.15),
+    0 3px 6px -5px rgb(0 0 0 / 0.15), 0 8px 24px -8px rgb(0 0 0 / 0.84);
+  --box-shadow-dialog:
+    0 0 0 1px rgb(220 220 220 / 0.18), 0 1px 2px rgb(0 0 0 / 0.15),
+    0 3px 6px -3px rgb(0 0 0 / 0.24), 0 20px 32px -12px rgb(0 0 0 / 0.6);
+  --box-shadow-segmented: inset 0 1px 2px rgb(0 0 0 / 0.24);
+  --box-shadow-segment: 0 1px 2px rgb(0 0 0 / 0.36);
+  --box-shadow-button-inset:
+    0 0 0 1px rgb(0 0 0 / 0.36), 0 0 0 2px rgb(255 255 255 / 0.03),
+    0 2px 0 rgb(255 255 255 / 0.04), inset 0 1px 0 rgb(0 0 0 / 0.2);
+  --box-shadow-button-primary-critical:
+    inset 0 -1px 0 1px rgb(142 11 33 / 0.8),
+    inset 0 0 0 1px rgb(163 10 36 / 0.8),
+    inset 0 0.5px 0 1.5px rgb(247 128 134 / 0.64);
+  --box-shadow-button-primary-critical-hover:
+    inset 0 -1px 0 1px rgb(142 11 33 / 0.8),
+    inset 0 0 0 1px rgb(163 10 36 / 0.8),
+    inset 0 0.5px 0 1.5px rgb(247 128 134 / 0.44);
+  --box-shadow-button-primary-critical-inset:
+    inset -1px 0 1px 0 rgb(0 0 0 / 0.2), inset 1px 0 1px 0 rgb(0 0 0 / 0.2),
+    inset 0 2px 0 0 rgb(0 0 0 / 0.6);
+  --box-shadow-input-hover: inset 0 0 0 0.66px #707070;
+  --box-shadow-input-strong-hover: inset 0 0 0 0.66px #707070;
+  --box-shadow-toast:
+    0 0 0 1px rgb(220 220 220 / 0.18), 0 2px 4px rgb(0 0 0 / 0.24),
+    0 8px 16px -6px rgb(0 0 0 / 0.24), 0 24px 36px -12px rgb(0 0 0 / 0.36);
+  /* Polaris --p-shadow-600 (dark), without an outer ring. */
+  --box-shadow-save-bar:
+    0 1px 2px 0 rgb(0 0 0 / 0.15), 0 3px 6px -3px rgb(0 0 0 / 0.15),
+    0 24px 56px -12px rgb(0 0 0 / 0.72);
+
+  --critical: #f78086;
+  --critical-surface: #5f0716;
+  --critical-foreground: #f78086;
+  --critical-secondary: #f78086;
+  --critical-fill: #2f040b;
+  --critical-on-fill: #f78086;
+  --button-critical: #2f040b;
+  --button-critical-hover: #2f040b;
+  --button-critical-active: #2f040b;
+  --button-primary-critical: #c70a24;
+  --button-primary-critical-foreground: #fff6f8;
+  --button-primary-critical-hover: #a30a24;
+  --button-primary-critical-foreground-hover: #ffe7e6;
+  --warning: #e1cb00;
+  --warning-surface: #332e00;
+  --warning-foreground: #ffeb78;
+  --warning-secondary: #ead300;
+  --warning-fill: #5e4200;
+  --warning-on-fill: #ffc879;
+  --waiting-fill: #33196e;
+  --waiting-on-fill: #d3c4ff;
+  --info: #51c0ff;
+  --info-surface: #003a5a;
+  --info-foreground: #a8d8ff;
+  --info-secondary: #a8d8ff;
+  --info-fill: #003a5a;
+  --info-on-fill: #a8d8ff;
+  --success: #18bf79;
+  --success-surface: #073630;
+  --success-foreground: #2ced83;
+  --success-secondary: #2ced83;
+  --success-fill: #014b40;
+  --success-on-fill: #2ced83;
+}
+
+/* Polaris draws larger radii where the browser draws superellipse corners. */
+@supports (corner-shape: superellipse(2)) {
+  :root {
+    --border-radius-control: 0.75rem;
+    --border-radius-element: 0.625rem;
+    --border-radius-option: 0.75rem;
+    --border-radius-tag: 0.5rem;
+    --border-radius-popover: 1rem;
+    --border-radius-dialog: 1.5rem;
+  }
+}
+
+/* The inset shadows paint in the button's own colour, `--button-color`. */
+@utility shadow-button-primary {
+  --tw-shadow:
+    0 1px 0.5px -0.5px rgb(0 0 0 / 0.13), 0 1px 2px -0.5px rgb(0 0 0 / 0.13),
+    0 4px 6px -2px rgb(0 0 0 / 0.13), 0 2px 3px -1.5px rgb(0 0 0 / 0.13),
+    inset 0 0 4px 1px var(--button-color),
+    inset 0 0 4px 2px rgb(255 255 255 / 0.1),
+    inset 0 0 12px -6px rgb(255 255 255 / 0.75);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  &:is(.dark *) {
+    --tw-shadow:
+      inset 0 -1px 0 1px color-mix(in srgb, var(--button-color), black 30%),
+      inset 0 0 0 1px color-mix(in srgb, var(--button-color), black 20%),
+      inset 0 0.5px 0 1.5px color-mix(in srgb, var(--button-color), white 50%);
+  }
+}
+
+/* Polaris "when-mobile": a touch screen narrower than 48em. */
+@media (pointer: coarse) and (max-width: 47.9975em) {
+  :root {
+    --border-radius-container: 1.625rem;
+    --border-radius-control: 1rem;
+  }
+}
+
+/* The page header fills and gets its hairline when the page scrolls; without scroll timelines it is filled. */
+@keyframes topbar-fill {
+  from {
+    background-color: transparent;
+    box-shadow: 0 1px 0 transparent;
+  }
+  to {
+    background-color: var(--background);
+    box-shadow: 0 1px 0 var(--border);
+  }
+}
+
+@utility topbar-scroll {
+  animation: topbar-fill linear both;
+  animation-timeline: scroll();
+  animation-range: 0 24px;
+}
+
+/* The content of a page with the width `full` starts under the page header, so the header keeps its fill and its hairline. */
+[data-layout-panel="page"]:has([data-page-width="full"]) .topbar-scroll {
+  animation: none;
+  background-color: var(--background);
+  box-shadow: 0 1px 0 var(--border);
+}
+
+@utility corner-superellipse {
+  corner-shape: var(--corner-shape);
+}
+
+@utility corner-round {
+  corner-shape: round;
+}
+
+/* Each radius token carries the corner shape: the tokens grow where the browser draws a superellipse. */
+@utility rounded-container {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-control {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-element {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-option {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-tag {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-popover {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-dialog {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-t-container {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-b-container {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-l-control {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-r-control {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-l-tag {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-r-tag {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-l-popover {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-r-popover {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-b-popover {
+  corner-shape: var(--corner-shape);
+}
+@utility rounded-bl-element {
+  corner-shape: var(--corner-shape);
+}
+
+/* Polaris `s-table` rows: a divider between two rows. A highlighted row, such as the row of the item in the split
+   panel or a log line of a warning or an error, is a pill, and the dividers that touch it show the surface. A row with a link or a `data-row-target` button highlights on a fine-pointer hover. */
+@layer components {
+  /* A chart hover card stands above a sticky table header (z-10). */
+  .recharts-tooltip-wrapper {
+    z-index: 20;
+  }
+
+  [data-slot="table-body"] > tr > td {
+    background-clip: padding-box;
+    corner-shape: var(--corner-shape);
+  }
+  [data-slot="table-body"] > tr + tr > td {
+    border-top: 1px solid var(--border-secondary);
+  }
+  [data-slot="table-body"]
+    > tr:is(
+      [data-state="selected"],
+      [aria-current="true"],
+      :has([aria-expanded="true"])
+    )
+    > td {
+    border-top-color: transparent;
+    background-color: var(--accent);
+  }
+  [data-slot="table-body"]
+    > tr:is(
+      [data-state="selected"],
+      [aria-current="true"],
+      :has([aria-expanded="true"]),
+      [data-level="WARNING"],
+      [data-level="ERROR"],
+      [data-level="CRITICAL"]
+    )
+    + tr
+    > td {
+    border-top-color: transparent;
+  }
+  [data-slot="table-body"]
+    > tr:is(
+      [data-state="selected"],
+      [aria-current="true"],
+      :has([aria-expanded="true"]),
+      [data-level="WARNING"],
+      [data-level="ERROR"],
+      [data-level="CRITICAL"]
+    )
+    > td:first-child {
+    border-start-start-radius: 10px;
+    border-end-start-radius: 10px;
+  }
+  [data-slot="table-body"]
+    > tr:is(
+      [data-state="selected"],
+      [aria-current="true"],
+      :has([aria-expanded="true"]),
+      [data-level="WARNING"],
+      [data-level="ERROR"],
+      [data-level="CRITICAL"]
+    )
+    > td:last-child {
+    border-start-end-radius: 10px;
+    border-end-end-radius: 10px;
+  }
+  /* A log line of a warning or an error is a pill in the colour of its level. */
+  [data-slot="table-body"] > tr[data-level="WARNING"] > td {
+    border-top-color: transparent;
+    background-color: color-mix(in oklab, var(--warning) 15%, transparent);
+  }
+  [data-slot="table-body"]
+    > tr:is([data-level="ERROR"], [data-level="CRITICAL"])
+    > td {
+    border-top-color: transparent;
+    background-color: color-mix(in oklab, var(--destructive) 10%, transparent);
+    color: var(--destructive);
+  }
+  [data-slot="table-body"] > tr[data-level="DEBUG"] > td {
+    color: var(--muted-foreground);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-slot="table-body"] > tr:has(a[href], [data-row-target]):hover > td {
+      border-top-color: transparent;
+      background-color: var(--accent);
+    }
+    [data-slot="table-body"]
+      > tr:has(a[href], [data-row-target]):hover
+      + tr
+      > td {
+      border-top-color: transparent;
+    }
+    [data-slot="table-body"]
+      > tr:has(a[href], [data-row-target]):hover
+      > td:first-child {
+      border-start-start-radius: 10px;
+      border-end-start-radius: 10px;
+    }
+    [data-slot="table-body"]
+      > tr:has(a[href], [data-row-target]):hover
+      > td:last-child {
+      border-start-end-radius: 10px;
+      border-end-end-radius: 10px;
+    }
+  }
+}
+
+/* Polaris IndexTable sticky header: the header row stays below the `scroll-padding-top` of the nearest scroll container
+   until the end of its table. The sideways scroll box of the table stops `position: sticky`, so a view timeline moves
+   the header row: the two animations add up to clamp(scrolled, 0, table height - header row height). A table in a
+   card does not stick: the `overflow: hidden` of the card is its nearest scroll container. */
+@supports (view-timeline: --table) {
+  [data-slot="table-container"] {
+    view-timeline: --table block;
+  }
+  /* Above each row: a checkbox and a cell link of a row stand at z-index 10 over the link of the row. */
+  [data-slot="table-container"] > table > thead {
+    --table-head-height: 1.875rem;
+    position: relative;
+    z-index: 20;
+    animation:
+      table-head-follow linear both,
+      table-head-stop linear both;
+    animation-timeline: --table, --table;
+    animation-range:
+      exit-crossing 0% exit-crossing 1000000px,
+      exit-crossing calc(100% - var(--table-head-height) - 1px) exit-crossing
+        calc(100% - var(--table-head-height) - 1px + 1000000px);
+  }
+  /* The header rows of a table with column groups. */
+  [data-slot="table-container"] > table > thead:has(> tr + tr) {
+    --table-head-height: 3.75rem;
+  }
+  /* The surface between the page header row and the header row, as in the Shopify admin. */
+  [data-slot="table-container"] > table > thead > tr:first-child > th {
+    box-shadow: 0 -0.25rem var(--background);
+  }
+  /* A sticky filter bar stands between the page header row and the header row. */
+  [data-slot="data-table"][data-sticky-bar]
+    > div
+    > [data-slot="table-container"] {
+    view-timeline-inset: calc(
+        var(--console-topbar-height) + var(--table-head-offset, 0.25rem)
+      )
+      0;
+  }
+  [data-slot="data-table"]:not([data-sticky-header])
+    > div
+    > [data-slot="table-container"]
+    > table
+    > thead {
+    animation: none;
+  }
+}
+
+@keyframes table-head-follow {
+  to {
+    translate: 0 1000000px;
+  }
+}
+
+@keyframes table-head-stop {
+  to {
+    transform: translateY(-1000000px);
+  }
+}
+
+/* The surface behind the round corners of a sticky header row: a row that scrolls under the header row stays hidden. */
+[data-slot="table-header"]:not([data-surface="none"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--background);
+}
+
+/* The bulk bar covers the column titles of a table with selected rows. */
+[data-slot="table-header"][data-bulk] > tr > th:not([data-column="select"]) {
+  visibility: hidden;
+}
+
+/* Polaris `s-table variant="auto"`: a table container under 490px wide, or a table whose columns overflow its width
+   (`data-cards` of `DataTable`), shows each row as a card. Line 1 holds the checkbox, the `title` cell and the `end`
+   cells; a `line` cell has a line of its own; each `field` cell is its label and its value, and the fields wrap below
+   the lines. The checkbox stands left of the text, so the lines below line 1 start at the title. Unlayered, so it wins
+   over the cell utilities. */
+[data-slot="data-table"][data-cards] > div > [data-slot="table-container"] {
+  --cards: on;
+}
+@container table (width < 490px) or style(--cards: on) {
+  [data-slot="table-container"] > table,
+  [data-slot="table-container"] > table > :is(tbody, tfoot) {
+    display: block;
+  }
+  [data-slot="table-container"] > table > thead {
+    display: none;
+  }
+  /* A card shows its checkbox in select mode only: the "Select" button of the filter bar starts it. */
+  [data-slot="data-table"]:not([data-selecting])
+    [data-slot="table-container"]
+    > table
+    > tbody
+    > tr
+    > td[data-card="select"] {
+    display: none;
+  }
+  [data-slot="table-container"] > table > :is(tbody, tfoot) > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.375rem;
+    padding: 0.375rem var(--table-inset, 0.75rem);
+    background-clip: padding-box;
+    corner-shape: var(--corner-shape);
+  }
+  [data-slot="table-container"] > table > :is(tbody, tfoot) > tr + tr {
+    border-top: 1px solid var(--border-secondary);
+  }
+  [data-slot="data-table"][data-selecting]
+    [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr:has(> td[data-card="select"]) {
+    padding-inline-start: calc(var(--table-inset, 0.75rem) + 1.375rem);
+  }
+  /* The break between line 1 and the other lines. */
+  [data-slot="table-container"] > table > :is(tbody, tfoot) > tr::before {
+    content: "";
+    flex-basis: 100%;
+    order: 3;
+  }
+  [data-slot="table-container"] > table > :is(tbody, tfoot) > tr > td {
+    flex: 1 1 100%;
+    width: auto;
+    min-width: 0;
+    height: auto;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    text-align: start;
+  }
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr
+    > td
+    > [data-slot="cell-content"] {
+    max-width: none !important;
+  }
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr
+    > td[data-card="select"] {
+    flex: none;
+    order: 0;
+    width: 1rem;
+    margin-inline-start: -1.375rem;
+  }
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr
+    > td[data-card="title"] {
+    flex: 1 1 0;
+    order: 1;
+  }
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr
+    > td[data-card="end"] {
+    /* A row button or a bubble keeps its size and adds no height to line 1. */
+    display: flex;
+    flex: none;
+    order: 2;
+    height: 1.25rem;
+    align-items: center;
+  }
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr
+    > td[data-card="line"] {
+    order: 4;
+    margin-top: 0.125rem;
+  }
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr
+    > td[data-card="field"] {
+    display: flex;
+    flex: 0 1 auto;
+    order: 5;
+    gap: 0.375rem;
+    align-items: flex-start;
+    margin-top: 0.125rem;
+    margin-inline-end: 0.625rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* A column without a title before the title column, such as an icon, leads line 1. */
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr
+    > td[data-card="end"]:has(~ td[data-card="title"]) {
+    order: 0;
+  }
+  /* A table without a `meta.primary` column has its first field as the title. */
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr:not(:has(> td[data-card="title"]))
+    > td[data-card="field"]:not(td[data-card="field"] ~ td) {
+    display: block;
+    flex: 1 1 0;
+    order: 1;
+    margin: 0;
+  }
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr:not(:has(> td[data-card="title"]))
+    > td[data-card="field"]:not(td[data-card="field"] ~ td)::before {
+    content: none;
+  }
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr
+    > td[data-card="field"]
+    > [data-slot="cell-content"] {
+    min-width: 0;
+    white-space: normal;
+  }
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr
+    > td[data-card="field"]::before {
+    content: attr(data-label);
+    flex: none;
+    white-space: nowrap;
+    color: var(--muted-foreground);
+  }
+  [data-slot="table-container"]
+    > table
+    > :is(tbody, tfoot)
+    > tr
+    > td[data-card]:has(> [data-slot="cell-content"]:empty) {
+    display: none;
+  }
+  /* The detail row of `subRow` continues its row. */
+  [data-slot="table-container"] > table > tbody > tr[data-row] {
+    border-top: 0;
+    padding-top: 0;
+  }
+  [data-slot="table-container"] > table > tbody > tr > td[data-empty] {
+    min-height: 12rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    text-align: center;
+  }
+  /* A totals row shows only the columns with a total. */
+  [data-slot="table-container"] > table > tfoot > tr > td:empty {
+    display: none;
+  }
+  /* A highlighted card is a pill, as a highlighted row. */
+  [data-slot="table-container"]
+    > table
+    > tbody
+    > tr:is(
+      [data-state="selected"],
+      [aria-current="true"],
+      :has([aria-expanded="true"])
+    ) {
+    border-top-color: transparent;
+    border-radius: 10px;
+    background-color: var(--accent);
+  }
+  [data-slot="table-container"]
+    > table
+    > tbody
+    > tr:is(
+      [data-state="selected"],
+      [aria-current="true"],
+      :has([aria-expanded="true"])
+    )
+    + tr {
+    border-top-color: transparent;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-slot="table-container"]
+      > table
+      > tbody
+      > tr:has(a[href], [data-row-target]):hover {
+      border-top-color: transparent;
+      border-radius: 10px;
+      background-color: var(--accent);
+    }
+    [data-slot="table-container"]
+      > table
+      > tbody
+      > tr:has(a[href], [data-row-target]):hover
+      + tr {
+      border-top-color: transparent;
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* Each element computes the tracking from its own font size, as Polaris does. */
+  *,
+  button,
+  input,
+  select,
+  textarea {
+    letter-spacing: -0.01em;
+  }
+  body {
+    @apply bg-background text-sm text-foreground;
+  }
+  /* Numbers as Polaris `s-number`; the loaded Inter has `tnum` and `calt`, not the `cv` and `ss` sets. */
+  [data-slot="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+  a:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  /* The frame scrolls in its panels: the root never bounces, so the sidebar and the page panel stay together. */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+  html {
+    @apply font-sans;
+  }
+}

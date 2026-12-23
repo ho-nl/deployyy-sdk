@@ -1,0 +1,5 @@
+packages:
+  - packages/*
+
+patchedDependencies:
+  react-relay@21.0.1: patches/react-relay@21.0.1.patch
