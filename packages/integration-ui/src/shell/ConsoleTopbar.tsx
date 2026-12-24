@@ -2,8 +2,20 @@
 
 import Link from "next/link"
 import { ChevronLeftIcon } from "lucide-react"
-import { Suspense, ViewTransition, type ReactNode } from "react"
+import * as React from "react"
+import { type ReactNode } from "react"
 import { createPortal } from "react-dom"
+
+const ReactViewTransition = (
+  React as unknown as {
+    ViewTransition?: React.ComponentType<{
+      name?: string
+      share?: string
+      default?: string
+      children?: ReactNode
+    }>
+  }
+).ViewTransition
 
 import {
   Breadcrumb,
@@ -30,83 +42,91 @@ export interface HeaderPlace {
 
 export function ConsoleTopbar({ place }: { place?: HeaderPlace }) {
   const { title, filters, actions } = useHeaderTargets()
+  const inner = (
+    <div
+      data-testid="topbar-areas-cell"
+      className="flex min-w-0 flex-1 items-center gap-2"
+    >
+      <SidebarTrigger
+        data-testid="topbar-sidebar-trigger"
+        className="md:hidden"
+      />
+      {place?.back ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <ButtonLink
+                variant="outline"
+                size="icon"
+                aria-label="Back"
+                data-testid="topbar-back"
+                className="shrink-0"
+                render={<Link prefetch={false} href={place.back} />}
+              />
+            }
+          >
+            <ChevronLeftIcon />
+          </TooltipTrigger>
+          <TooltipContent>Back</TooltipContent>
+        </Tooltip>
+      ) : null}
+      <Breadcrumb className="-m-1 min-w-0 overflow-hidden p-1">
+        <div className="flex flex-nowrap items-center gap-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground sm:gap-2.5">
+          {place?.row ? (
+            <BreadcrumbList className="contents">
+              <BreadcrumbItem
+                className={place.back ? "min-w-0 max-md:hidden" : "min-w-0"}
+                data-testid="row-crumb"
+              >
+                {place.back ? (
+                  <BreadcrumbLink
+                    className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
+                    render={<Link prefetch={false} href={place.row.href} />}
+                  >
+                    {place.row.icon}
+                    <span className="truncate">{place.row.label}</span>
+                  </BreadcrumbLink>
+                ) : (
+                  <span className="flex min-w-0 items-center gap-2 text-foreground">
+                    {place.row.icon}
+                    <span className="truncate">{place.row.label}</span>
+                  </span>
+                )}
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          ) : null}
+          <BreadcrumbList
+            ref={title}
+            data-testid="topbar-title-slot"
+            className="contents"
+          />
+        </div>
+      </Breadcrumb>
+      <div ref={filters} className="contents" />
+      <div
+        ref={actions}
+        data-testid="topbar-actions"
+        className="ml-auto flex shrink-0 items-center gap-2"
+      />
+    </div>
+  )
+
   return (
     <header
       data-testid="console-topbar"
       className="@container/topbar sticky top-0 z-30 flex h-(--console-topbar-height) w-full shrink-0 topbar-scroll items-center gap-2 px-3 lg:px-4"
     >
-      <ViewTransition
-        name="console-topbar"
-        share="console-shell"
-        default="none"
-      >
-        <div
-          data-testid="topbar-areas-cell"
-          className="flex min-w-0 flex-1 items-center gap-2"
+      {ReactViewTransition ? (
+        <ReactViewTransition
+          name="console-topbar"
+          share="console-shell"
+          default="none"
         >
-          <SidebarTrigger
-            data-testid="topbar-sidebar-trigger"
-            className="md:hidden"
-          />
-          {place?.back ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <ButtonLink
-                    variant="outline"
-                    size="icon"
-                    aria-label="Back"
-                    data-testid="topbar-back"
-                    className="shrink-0"
-                    render={<Link prefetch={false} href={place.back} />}
-                  />
-                }
-              >
-                <ChevronLeftIcon />
-              </TooltipTrigger>
-              <TooltipContent>Back</TooltipContent>
-            </Tooltip>
-          ) : null}
-          <Breadcrumb className="-m-1 min-w-0 overflow-hidden p-1">
-            <div className="flex flex-nowrap items-center gap-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground sm:gap-2.5">
-              {place?.row ? (
-                <BreadcrumbList className="contents">
-                  <BreadcrumbItem
-                    className={place.back ? "min-w-0 max-md:hidden" : "min-w-0"}
-                    data-testid="row-crumb"
-                  >
-                    {place.back ? (
-                      <BreadcrumbLink
-                        className="flex min-w-0 items-center gap-1.5 text-muted-foreground"
-                        render={<Link prefetch={false} href={place.row.href} />}
-                      >
-                        {place.row.icon}
-                        <span className="truncate">{place.row.label}</span>
-                      </BreadcrumbLink>
-                    ) : (
-                      <span className="flex min-w-0 items-center gap-2 text-foreground">
-                        {place.row.icon}
-                        <span className="truncate">{place.row.label}</span>
-                      </span>
-                    )}
-                  </BreadcrumbItem>
-                </BreadcrumbList>
-              ) : null}
-              <BreadcrumbList
-                ref={title}
-                data-testid="topbar-title-slot"
-                className="contents"
-              />
-            </div>
-          </Breadcrumb>
-          <div ref={filters} className="contents" />
-          <div
-            ref={actions}
-            data-testid="topbar-actions"
-            className="ml-auto flex shrink-0 items-center gap-2"
-          />
-        </div>
-      </ViewTransition>
+          {inner}
+        </ReactViewTransition>
+      ) : (
+        inner
+      )}
     </header>
   )
 }

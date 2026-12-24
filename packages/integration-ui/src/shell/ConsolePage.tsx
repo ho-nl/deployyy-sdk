@@ -1,6 +1,18 @@
 "use client"
 
-import { Suspense, useContext, ViewTransition, type ReactNode } from "react"
+import * as React from "react"
+import { Suspense, useContext, type ReactNode } from "react"
+
+const ReactViewTransition = (
+  React as unknown as {
+    ViewTransition?: React.ComponentType<{
+      name?: string
+      share?: string
+      default?: string
+      children?: ReactNode
+    }>
+  }
+).ViewTransition
 import { RowsPending } from "@deployyy/ui/DataTable"
 import { LoaderPanel } from "@deployyy/ui/Loader"
 import { SidebarInset } from "@deployyy/ui/Sidebar"
@@ -85,10 +97,14 @@ function PageBody({
       </div>
     </SidebarInset>
   )
-  if (useContext(RowsPending)) return body
+  if (useContext(RowsPending) || !ReactViewTransition) return body
   return (
-    <ViewTransition name="console-content" share="console-shell" default="none">
+    <ReactViewTransition
+      name="console-content"
+      share="console-shell"
+      default="none"
+    >
       {body}
-    </ViewTransition>
+    </ReactViewTransition>
   )
 }

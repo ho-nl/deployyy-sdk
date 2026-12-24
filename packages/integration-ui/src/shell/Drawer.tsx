@@ -3,6 +3,7 @@
 import {
   createContext,
   use,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -11,6 +12,8 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react"
+
+const NOOP_SUBSCRIBE = () => () => {}
 import { flushSync } from "react-dom"
 
 import {
@@ -220,10 +223,13 @@ export function useDrawerSplit(store: DrawerStore): boolean {
 
 export function useDrawerPage() {
   const store = use(DrawerContext)
-  return (node: HTMLElement | null) => {
-    if (!store || !node) return
-    return store.claimPage(node)
-  }
+  return useCallback(
+    (node: HTMLElement | null) => {
+      if (!store || !node) return
+      return store.claimPage(node)
+    },
+    [store]
+  )
 }
 
 export function Drawer({
@@ -269,12 +275,12 @@ export function Drawer({
   }, [store, paint, id])
 
   const placed = useSyncExternalStore(
-    store ? store.subscribe : () => () => {},
+    store ? store.subscribe : NOOP_SUBSCRIBE,
     () => (store ? store.placeOf(id) : undefined),
     () => undefined
   )
   const frame = useSyncExternalStore(
-    store ? store.subscribe : () => () => {},
+    store ? store.subscribe : NOOP_SUBSCRIBE,
     () => (store ? store.getFrame() : null),
     () => null
   )

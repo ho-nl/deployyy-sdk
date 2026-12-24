@@ -140,7 +140,7 @@ export function AppShell({
 }) {
   return (
     <NavigationGuard>
-      <SidebarProvider>
+      <SidebarProvider className="h-dvh overflow-hidden bg-sidebar [--console-topbar-height:3.5rem]">
         <AppShellInner
           teamSlug={teamSlug}
           navItems={navItems}
@@ -169,8 +169,12 @@ function AppShellInner({
 }) {
   const pathname = usePathname()
   const { product, homeHref } = usePlatformApp()
-  const { isMobile, setOpenMobile } = useSidebar()
+  const { isMobile, setOpenMobile, setReady } = useSidebar()
   const [revealed, setRevealed] = React.useState(false)
+
+  React.useEffect(() => {
+    setReady()
+  }, [setReady])
 
   React.useEffect(() => {
     const frame = requestAnimationFrame(() => setRevealed(true))

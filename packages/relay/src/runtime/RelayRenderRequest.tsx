@@ -24,11 +24,17 @@ async function Registered() {
   const incoming = await headers()
   const id = crypto.randomUUID()
   const requestId = incoming.get("x-request-id")
+  const forwardedHost = incoming.get("x-forwarded-host")
+  const forwardedProto = incoming.get("x-forwarded-proto")
+  const host = incoming.get("host")
   ssrRequests.set(id, {
     url: `http://127.0.0.1:${process.env.PORT ?? "3000"}/api/graphql`,
     headers: {
       cookie: incoming.get("cookie") ?? "",
       ...(requestId ? { "x-request-id": requestId } : {}),
+      ...(forwardedHost ? { "x-forwarded-host": forwardedHost } : {}),
+      ...(forwardedProto ? { "x-forwarded-proto": forwardedProto } : {}),
+      ...(host ? { host } : {}),
     },
   })
   after(() => ssrRequests.delete(id))
