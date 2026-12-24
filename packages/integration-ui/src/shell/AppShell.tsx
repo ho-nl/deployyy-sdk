@@ -198,12 +198,29 @@ function AppShellInner({
   }))
 
   const pathTeamSlug = explicitTeamSlug ?? teamSlugFromPath(pathname)
+  const [rememberedTeamSlug, setRememberedTeamSlug] = React.useState<string>()
+
+  React.useEffect(() => {
+    try {
+      if (pathTeamSlug) {
+        window.sessionStorage.setItem("deployyy_last_team", pathTeamSlug)
+        setRememberedTeamSlug(pathTeamSlug)
+      } else {
+        const stored = window.sessionStorage.getItem("deployyy_last_team")
+        if (stored) setRememberedTeamSlug(stored)
+      }
+    } catch {
+      // sessionStorage unavailable
+    }
+  }, [pathTeamSlug])
+
+  const preferredSlug = pathTeamSlug ?? rememberedTeamSlug
   const activeTeam =
-    teams.find((t) => t.slug === pathTeamSlug) ??
+    teams.find((t) => t.slug === preferredSlug) ??
     teams.find((t) => !t.personal) ??
     teams[0] ??
     null
-  const resolvedTeamSlug = activeTeam?.slug ?? pathTeamSlug ?? ""
+  const resolvedTeamSlug = activeTeam?.slug ?? preferredSlug ?? ""
 
   const isSuperAdmin = Boolean(
     viewer?.actions?.pricingManage?.allowed ||

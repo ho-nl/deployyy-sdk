@@ -14,8 +14,8 @@ import { Alert, AlertDescription, AlertTitle } from "@deployyy/ui/Alert"
 import { Badge } from "@deployyy/ui/Badge"
 import { Button } from "@deployyy/ui/Button"
 import { DataTable, type DataTableColumn } from "@deployyy/ui/DataTable"
-import { EmptyState } from "@deployyy/ui/EmptyState"
 import { SuperAdminBadge } from "@deployyy/ui/SuperAdminBadge"
+import { UrlFilters } from "@deployyy/ui/UrlFilters"
 import { toast } from "@deployyy/ui/lib/toast"
 
 import { usePlatformApp } from "../../context/PlatformAppContext.tsx"
@@ -34,6 +34,19 @@ import AdminTeamResumeMutationNode, {
 type TeamRow = NonNullable<
   NonNullable<AdminTeamsQuery["response"]["viewer"]>["allTeams"]
 >["nodes"][number]
+
+const TEAM_VIEWS = [
+  { id: "shared", name: "Without personal teams", query: "personal=No" },
+  { id: "personal", name: "Personal teams", query: "personal=Yes" },
+]
+
+function teamLabel(team: TeamRow): string {
+  const base = team.displayName || team.slug
+  if (team.personal && team.personalOwner?.name) {
+    return `${base} · ${team.personalOwner.name}`
+  }
+  return base
+}
 
 export function AdminTeamsPage({
   extraColumns,
@@ -62,12 +75,17 @@ export function AdminTeamsPage({
       {
         id: "team",
         header: "Team",
-        meta: { primary: true, filter: "text", filterLabel: "Search all teams" },
-        accessorFn: (row) => `${row.displayName ?? ""} ${row.slug}`,
+        meta: {
+          primary: true,
+          filter: "text",
+          filterLabel: "Search and filter teams",
+        },
+        accessorFn: (row) => `${teamLabel(row)} ${row.slug}`,
         cell: ({ row: { original } }) => {
           const href = homeHref
             ? homeHref(original.slug)
             : `/${encodeURIComponent(original.slug)}`
+          const label = teamLabel(original)
           return (
             <div className="flex items-center gap-2.5 min-w-0">
               {original.icon || original.iconUrl ? (
@@ -78,9 +96,7 @@ export function AdminTeamsPage({
                 />
               ) : (
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-[5px] bg-muted text-[10px] font-semibold">
-                  {(original.displayName || original.slug)
-                    .slice(0, 2)
-                    .toUpperCase()}
+                  {label.slice(0, 2).toUpperCase()}
                 </span>
               )}
               <div className="min-w-0">
@@ -88,16 +104,22 @@ export function AdminTeamsPage({
                   href={href}
                   className="block truncate font-medium text-foreground hover:underline"
                 >
-                  {original.displayName || original.slug}
+                  {label}
                 </Link>
                 <div className="truncate font-mono text-xs text-muted-foreground">
                   /{original.slug}
-                  {original.personal ? " · personal" : ""}
                 </div>
               </div>
             </div>
           )
         },
+      },
+      {
+        id: "personal",
+        header: "Personal",
+        accessorFn: (row) => (row.personal ? "Yes" : "No"),
+        filterFn: "inValues",
+        meta: { filter: "multiSelect" },
       },
       {
         id: "members",
@@ -227,14 +249,17 @@ export function AdminTeamsPage({
           </AlertDescription>
         </Alert>
       ) : (
-        <DataTable
-          id="admin-teams"
-          columns={columns}
-          data={teams}
-          getRowId={(row) => row.id}
-          emptyLabel="No teams"
-          testId="admin-teams-table"
-        />
+        <UrlFilters>
+          <DataTable
+            id="admin-teams"
+            views={TEAM_VIEWS}
+            columns={columns}
+            data={teams}
+            getRowId={(row) => row.id}
+            emptyLabel="No teams"
+            testId="admin-teams-table"
+          />
+        </UrlFilters>
       )}
     </ConsolePage>
   )

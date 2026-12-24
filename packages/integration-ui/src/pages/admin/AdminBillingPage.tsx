@@ -1,18 +1,33 @@
 "use client"
 
 import Link from "next/link"
-import { CreditCardIcon } from "lucide-react"
-import { useMemo, type ReactNode } from "react"
+import {
+  CreditCardIcon,
+  MoreHorizontalIcon,
+  ReceiptIcon,
+} from "lucide-react"
+import { useMemo } from "react"
 import { useLazyLoadQuery } from "react-relay"
 
 import { Alert, AlertDescription, AlertTitle } from "@deployyy/ui/Alert"
 import { Badge } from "@deployyy/ui/Badge"
+import { Button } from "@deployyy/ui/Button"
 import { DataTable, type DataTableColumn } from "@deployyy/ui/DataTable"
-import { EmptyState } from "@deployyy/ui/EmptyState"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@deployyy/ui/DropdownMenu"
 import { SettingsCard } from "@deployyy/ui/SettingsCard"
 import { SuperAdminBadge } from "@deployyy/ui/SuperAdminBadge"
+import { UrlFilters } from "@deployyy/ui/UrlFilters"
 
-import { teamBillingHref } from "../../context/PlatformAppContext.tsx"
+import {
+  teamBillingHref,
+  teamInvoicesHref,
+} from "../../context/PlatformAppContext.tsx"
+import { DateFormat } from "../../intl/DateTimeFormat.tsx"
 import { ConsolePage } from "../../shell/ConsolePage.tsx"
 import AdminBillingQueryNode, {
   type AdminBillingQuery,
@@ -22,23 +37,43 @@ type CustomerRow = NonNullable<
   NonNullable<AdminBillingQuery["response"]["viewer"]>["lagoCustomers"]
 >["collection"][number]
 
-function money(amountCents: number | string, currency?: string | null): string {
-  const n = Number(amountCents)
+interface BillingTableRow {
+  customer: CustomerRow
+  teamName: string
+  openCount: number
+  overdueCount: number
+  dueCents: number
+  lastInvoiceDate: string | null
+  stateLabel: "Active" | "Payment failed" | "Removed"
+  stateVariant: "secondary" | "destructive"
+}
+
+const VIEWS = [
+  { id: "failed", name: "Payment failed", query: "status=Payment+failed" },
+]
+
+function teamDisplayName(team: NonNullable<CustomerRow["team"]>): string {
+  const base = team.displayName || team.slug
+  if (team.personal && team.personalOwner?.name) {
+    return `${base} · ${team.personalOwner.name}`
+  }
+  return base
+}
+
+function money(cents: number | string, currency?: string | null): string {
+  const n = Number(cents || 0) / 100
+  const cur = currency || "EUR"
   try {
     return new Intl.NumberFormat("en", {
       style: "currency",
-      currency: currency || "EUR",
-    }).format((Number.isFinite(n) ? n : 0) / 100)
+      currency: cur,
+    }).format(n)
   } catch {
-    return `${(n / 100).toFixed(2)} ${currency || "EUR"}`
+    return `${n.toFixed(2)} ${cur}`
   }
 }
 
-export function AdminBillingPage({
-  extraSections,
-}: {
-  extraSections?: ReactNode
-}) {
+export function AdminBillingPage() {
   const { viewer } = useLazyLoadQuery<AdminBillingQuery>(
     AdminBillingQueryNode,
     { page: 1 },
@@ -48,35 +83,118 @@ export function AdminBillingPage({
   const customers = viewer?.lagoCustomers?.collection ?? null
   const plans = viewer?.lagoPlans?.collection ?? []
 
-  const columns: DataTableColumn<CustomerRow>[] = useMemo(
+  const rows: BillingTableRow[] = useMemo(() => {
+    if (!customers) return []
+    return customers
+      .filter((c) => c.externalId.startsWith("gid://deployyy/Team/"))
+      .map((customer) => {
+        const invoices = customer.invoices ?? []
+        const openInvoices = invoices.filter(
+          (inv) =>
+            inv.status === "finalized" &&
+            inv.paymentStatus !== "succeeded" &&
+            Number(inv.totalDueAmountCents || 0) > 0
+        )
+        const dueCents = openInvoices.reduce(
+          (sum, inv) => sum + Number(inv.totalDueAmountCents || 0),
+          0
+        )
+        const overdueCount = openInvoices.filter(
+          (inv) => inv.paymentOverdue
+        ).length
+        const lastInvoiceDate =
+          invoices
+            .filter((inv) => inv.status === "finalized" && inv.issuingDate)
+            .map((inv) => inv.issuingDate)
+            .sort()
+            .at(-1) ?? null
+
+        const hasFailed = openInvoices.some(
+          (inv) => inv.paymentStatus === "failed"
+        )
+        const stateLabel: BillingTableRow["stateLabel"] = hasFailed
+          ? "Payment failed"
+          : !customer.team
+            ? "Removed"
+            : "Active"
+        const stateVariant: BillingTableRow["stateVariant"] = hasFailed
+          ? "destructive"
+          : "secondary"
+
+        const teamName = customer.team
+          ? teamDisplayName(customer.team)
+          : (customer.legalName || customer.name || customer.externalId).replace(
+              /^gid:\/\/deployyy\/Team\//,
+              ""
+            )
+
+        return {
+          customer,
+          teamName,
+          openCount: openInvoices.length,
+          overdueCount,
+          dueCents,
+          lastInvoiceDate,
+          stateLabel,
+          stateVariant,
+        }
+      })
+  }, [customers])
+
+  const columns: DataTableColumn<BillingTableRow>[] = useMemo(
     () => [
       {
-        id: "customer",
-        header: "Team / Customer",
-        meta: { primary: true, filter: "text", filterLabel: "Search billing customers" },
+        id: "icon",
+        header: "",
+        enableSorting: false,
+        meta: { className: "w-0 pr-0" },
+        cell: ({ row: { original } }) => {
+          const team = original.customer.team
+          const src = team?.icon || team?.iconUrl
+          if (src) {
+            return (
+              <img
+                src={src}
+                alt=""
+                className="size-6 shrink-0 rounded-[5px] object-cover"
+              />
+            )
+          }
+          return (
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-[5px] bg-muted text-[10px] font-semibold text-muted-foreground">
+              {original.teamName.slice(0, 2).toUpperCase()}
+            </span>
+          )
+        },
+      },
+      {
+        id: "team",
+        header: "Team",
+        meta: {
+          primary: true,
+          filter: "text",
+          filterLabel: "Search and filter teams",
+        },
         accessorFn: (row) =>
-          `${row.team?.displayName ?? ""} ${row.name ?? ""} ${row.legalName ?? ""}`,
+          `${row.teamName} ${row.customer.email ?? ""} ${row.customer.team?.slug ?? ""}`,
         cell: ({ row: { original } }) => (
           <div className="min-w-0">
-            {original.team ? (
+            {original.customer.team ? (
               <Link
-                href={teamBillingHref(original.team.slug)}
-                className="font-medium text-foreground hover:underline"
+                prefetch={false}
+                href={teamBillingHref(original.customer.team.slug)}
+                className="block truncate font-medium text-foreground hover:underline"
               >
-                {original.team.displayName || original.team.slug}
+                {original.teamName}
               </Link>
             ) : (
-              <span className="font-medium">
-                {(
-                  original.legalName ||
-                  original.name ||
-                  original.externalId
-                ).replace(/^gid:\/\/deployyy\/Team\//, "")}
+              <span className="block truncate font-medium">
+                {original.teamName}
               </span>
             )}
-            {original.email ? (
+            {original.customer.email ? (
               <div className="truncate text-xs text-muted-foreground">
-                {original.email}
+                {original.customer.email}
               </div>
             ) : null}
           </div>
@@ -87,42 +205,121 @@ export function AdminBillingPage({
         header: "Location",
         cell: ({ row: { original } }) => (
           <span className="text-xs text-muted-foreground">
-            {[original.city, original.country].filter(Boolean).join(", ") || "—"}
+            {[original.customer.city, original.customer.country]
+              .filter(Boolean)
+              .join(", ") || "—"}
           </span>
         ),
       },
       {
-        id: "invoices",
-        header: "Invoices",
-        cell: ({ row: { original } }) => {
-          const list = original.invoices ?? []
-          const overdue = list.filter((i) => i.paymentOverdue).length
-          return (
-            <div className="flex items-center gap-1.5">
-              <Badge variant="secondary">{list.length} total</Badge>
-              {overdue > 0 ? (
-                <Badge variant="destructive">{overdue} overdue</Badge>
-              ) : null}
-            </div>
-          )
-        },
+        id: "due",
+        header: "Open amount",
+        accessorFn: (row) => row.dueCents,
+        meta: { numeric: true },
+        cell: ({ row: { original } }) =>
+          original.openCount > 0 ? (
+            <span className="font-mono text-xs font-medium">
+              {money(original.dueCents, original.customer.currency)}
+            </span>
+          ) : (
+            <span className="font-mono text-xs text-muted-foreground">
+              {money(0, original.customer.currency)}
+            </span>
+          ),
       },
       {
-        id: "due",
-        header: "Open balance",
+        id: "open",
+        header: "Open",
+        accessorFn: (row) => row.openCount,
         meta: { numeric: true },
-        cell: ({ row: { original } }) => {
-          const due = (original.invoices ?? []).reduce(
-            (sum, inv) =>
-              inv.paymentStatus === "succeeded"
-                ? sum
-                : sum + Number(inv.totalDueAmountCents || 0),
-            0
-          )
-          return (
-            <span className="font-mono text-xs font-medium">
-              {money(due, original.currency)}
+        cell: ({ row: { original } }) =>
+          original.openCount > 0 ? (
+            <span className="font-mono text-xs">{original.openCount}</span>
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          ),
+      },
+      {
+        id: "overdue",
+        header: "Overdue",
+        accessorFn: (row) => row.overdueCount,
+        meta: { numeric: true },
+        cell: ({ row: { original } }) =>
+          original.overdueCount > 0 ? (
+            <Badge variant="destructive">{original.overdueCount}</Badge>
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          ),
+      },
+      {
+        id: "last",
+        header: "Last invoice",
+        accessorFn: (row) => row.lastInvoiceDate ?? "",
+        cell: ({ row: { original } }) =>
+          original.lastInvoiceDate ? (
+            <span className="text-xs text-muted-foreground">
+              <DateFormat date={original.lastInvoiceDate} />
             </span>
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          ),
+      },
+      {
+        id: "status",
+        header: "Status",
+        accessorFn: (row) => row.stateLabel,
+        filterFn: "inValues",
+        meta: { filter: "multiSelect" },
+        cell: ({ row: { original } }) => (
+          <Badge variant={original.stateVariant}>{original.stateLabel}</Badge>
+        ),
+      },
+      {
+        id: "actions",
+        header: "",
+        enableSorting: false,
+        enableHiding: false,
+        meta: { className: "text-right" },
+        cell: ({ row: { original } }) => {
+          const team = original.customer.team
+          if (!team) return null
+          return (
+            <div className="flex justify-end">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={`${original.teamName} actions`}
+                    />
+                  }
+                >
+                  <MoreHorizontalIcon className="size-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    render={
+                      <Link prefetch={false} href={teamBillingHref(team.slug)} />
+                    }
+                  >
+                    <CreditCardIcon />
+                    Billing settings
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    render={
+                      <Link
+                        prefetch={false}
+                        href={teamInvoicesHref(team.slug)}
+                      />
+                    }
+                  >
+                    <ReceiptIcon />
+                    Invoices
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           )
         },
       },
@@ -148,53 +345,58 @@ export function AdminBillingPage({
           </AlertDescription>
         </Alert>
       ) : (
-        <>
-          <DataTable
-            id="admin-billing-customers"
-            columns={columns}
-            data={customers}
-            getRowId={(row) => row.externalId}
-            emptyLabel="No billing customers"
-            testId="admin-billing-table"
-          />
+        <div className="grid gap-6">
+          <UrlFilters>
+            <DataTable
+              id="admin-billing-customers"
+              views={VIEWS}
+              columns={columns}
+              data={rows}
+              getRowId={(r) => r.customer.externalId}
+              emptyLabel="No billing customers"
+              testId="admin-billing-table"
+            />
+          </UrlFilters>
 
-          {plans.length > 0 ? (
-            <SettingsCard
-              title="Lago plan catalog"
-              description="Plans registered in Lago across all Deployyy products."
-              superAdmin
-            >
-              <ul className="divide-y divide-border-secondary text-sm">
-                {plans.map((plan) => (
-                  <li
-                    key={plan.code}
-                    className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0"
+          <SettingsCard
+            title="Lago plan catalog"
+            badge={<SuperAdminBadge />}
+            description="Plans registered in Lago across all Deployyy products."
+          >
+            {plans.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No plans loaded.</p>
+            ) : (
+              <div className="divide-y divide-border-secondary">
+                {plans.map((p) => (
+                  <div
+                    key={p.code}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm first:pt-0 last:pb-0"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium">{plan.name}</span>
-                        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-                          {plan.code}
-                        </code>
+                        <span className="font-medium">{p.name}</span>
+                        <Badge
+                          variant="secondary"
+                          className="font-mono text-[10px]"
+                        >
+                          {p.code}
+                        </Badge>
                       </div>
-                      {plan.description ? (
+                      {p.description ? (
                         <p className="text-xs text-muted-foreground">
-                          {plan.description}
+                          {p.description}
                         </p>
                       ) : null}
                     </div>
-                    <span className="shrink-0 font-mono text-xs font-medium">
-                      {money(plan.amountCents, plan.amountCurrency)}/
-                      {plan.interval}
+                    <span className="font-mono text-xs font-medium">
+                      {money(p.amountCents, p.amountCurrency)}/{p.interval}
                     </span>
-                  </li>
+                  </div>
                 ))}
-              </ul>
-            </SettingsCard>
-          ) : null}
-
-          {extraSections}
-        </>
+              </div>
+            )}
+          </SettingsCard>
+        </div>
       )}
     </ConsolePage>
   )
