@@ -78,6 +78,8 @@ export function AppSwitcher({
         )
       : [{ slug: currentSlug, name: currentName, origin: "" }]
 
+  const compact = list.length <= 2
+
   return (
     <Popover>
       <Tooltip>
@@ -99,13 +101,21 @@ export function AppSwitcher({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-72 bg-popover p-3 opacity-100"
+        className={cn(
+          "gap-2 rounded-container bg-popover p-2.5 ring-1 ring-border/70",
+          compact ? "w-52" : "w-72"
+        )}
         data-testid="topbar-app-switcher-menu"
       >
-        <div className="mb-2 px-1 text-xs font-medium text-muted-foreground">
+        <div className="px-1.5 pt-0.5 text-xs font-medium text-muted-foreground">
           Apps
         </div>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div
+          className={cn(
+            "grid gap-1.5",
+            compact ? "grid-cols-2" : "grid-cols-3"
+          )}
+        >
           {list.map((item) => {
             const active = item.slug === currentSlug
             const href = item.origin
@@ -134,14 +144,18 @@ export function AppSwitcher({
               </>
             )
             const tileClass = cn(
-              "flex flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-center transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+              "flex flex-col items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-center transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
               active && "bg-accent/70"
             )
             return active ? (
               <Link
                 key={item.slug}
                 prefetch={false}
-                href={activeTeamSlug ? `/${encodeURIComponent(activeTeamSlug)}` : "/"}
+                href={
+                  activeTeamSlug
+                    ? `/${encodeURIComponent(activeTeamSlug)}`
+                    : "/"
+                }
                 className={tileClass}
                 data-testid={`app-switcher-${item.slug}`}
               >

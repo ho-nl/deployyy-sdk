@@ -198,7 +198,7 @@ function AuditTable({
           <button
             type="button"
             onClick={() => setSelected(original)}
-            className="min-w-0 text-left hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            className="min-w-0 text-left after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             <div className="truncate">
               {humanizeOperation(original.operation)}
@@ -266,6 +266,7 @@ function AuditTable({
         columns={columns}
         data={entries}
         getRowId={(row) => row.id}
+        rowClassName="relative cursor-pointer"
         pagination={pagination}
         pageSize={30}
         emptyLabel="No audit entries"

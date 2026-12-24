@@ -183,7 +183,7 @@ export function AdminBillingPage() {
               <Link
                 prefetch={false}
                 href={teamBillingHref(original.customer.team.slug)}
-                className="block truncate text-foreground hover:underline"
+                className="block truncate text-foreground after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
               >
                 {original.teamName}
               </Link>
@@ -284,7 +284,7 @@ export function AdminBillingPage() {
           const team = original.customer.team
           if (!team) return null
           return (
-            <div className="flex justify-end">
+            <div className="relative z-10 flex justify-end">
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -353,6 +353,7 @@ export function AdminBillingPage() {
               columns={columns}
               data={rows}
               getRowId={(r) => r.customer.externalId}
+              rowClassName="relative cursor-pointer"
               emptyLabel="No billing customers"
               testId="admin-billing-table"
             />

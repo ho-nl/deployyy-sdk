@@ -93,7 +93,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
         cell: ({ row: { original } }) => (
           <Link
             href={teamInvoiceHref(team.slug, original.lagoId)}
-            className="font-mono text-xs text-foreground hover:underline"
+            className="font-mono text-xs text-foreground after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
           >
             {original.number}
           </Link>
@@ -141,7 +141,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
         enableSorting: false,
         meta: { numeric: true },
         cell: ({ row: { original } }) => (
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="relative z-10 flex items-center justify-end gap-1.5">
             {original.paymentStatus !== "succeeded" &&
             Number(original.totalDueAmountCents) > 0 &&
             canManage ? (
@@ -208,6 +208,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
         columns={columns}
         data={invoices}
         getRowId={(row) => row.lagoId}
+        rowClassName="relative cursor-pointer"
         emptyLabel="No invoices yet"
         testId="invoices-table"
       />

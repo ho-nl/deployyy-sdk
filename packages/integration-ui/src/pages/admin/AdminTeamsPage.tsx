@@ -102,7 +102,7 @@ export function AdminTeamsPage({
               <div className="min-w-0">
                 <Link
                   href={href}
-                  className="block truncate text-foreground hover:underline"
+                  className="block truncate text-foreground after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                 >
                   {label}
                 </Link>
@@ -256,6 +256,7 @@ export function AdminTeamsPage({
             columns={columns}
             data={teams}
             getRowId={(row) => row.id}
+            rowClassName="relative cursor-pointer"
             emptyLabel="No teams"
             testId="admin-teams-table"
           />
