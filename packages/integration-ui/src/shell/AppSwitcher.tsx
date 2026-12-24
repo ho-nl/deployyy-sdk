@@ -35,7 +35,7 @@ function renderTileIcon({
   if (product.icon === "layers" || product.slug === "console") {
     return (
       <span className="flex size-11 items-center justify-center rounded-2xl bg-zinc-900 text-white shadow-xs dark:bg-zinc-800">
-        <BrandMark className="size-6" />
+        <BrandMark className="size-6 text-white [&_path]:fill-white [&_polygon]:fill-white" />
       </span>
     )
   }
@@ -99,7 +99,7 @@ export function AppSwitcher({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-72 p-3"
+        className="w-72 bg-popover p-3 opacity-100"
         data-testid="topbar-app-switcher-menu"
       >
         <div className="mb-2 px-1 text-xs font-medium text-muted-foreground">

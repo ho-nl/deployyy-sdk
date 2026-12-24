@@ -89,6 +89,7 @@ const ROLE_LABELS: Record<string, string> = {
   OWNER: "Owner",
   DEVELOPER: "Developer",
   VIEWER: "Viewer",
+  BILLING: "Billing",
 }
 
 export function TeamMembersPage({
