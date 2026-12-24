@@ -495,7 +495,7 @@ export function UsageGraphsPattern() {
         </section>
 
         {/* Secondary telemetry row: Compute AreaChart, Live LineChart, DonutChart */}
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-[1fr_1fr_1.15fr]">
           <Card>
             <CardHeader>
               <CardTitle>CPU distribution</CardTitle>
@@ -513,22 +513,27 @@ export function UsageGraphsPattern() {
                 >
                   <AreaChart
                     data={[...COMPUTE_DISTRIBUTION]}
-                    margin={{ top: 4, right: 6, left: 0, bottom: 0 }}
+                    margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
                   >
                     <CartesianGrid vertical={false} stroke="var(--border)" />
                     <XAxis
                       dataKey="from"
                       type="number"
                       domain={[0, 2]}
+                      ticks={[0, 0.5, 1, 1.5, 2]}
                       tickFormatter={(v: number) => `${v} CPU`}
                       tickLine={false}
                       axisLine={false}
+                      tickMargin={4}
                       tick={AXIS_TICK}
                     />
                     <YAxis
+                      domain={[0, 0.4]}
+                      ticks={[0, 0.1, 0.2, 0.3, 0.4]}
                       tickLine={false}
                       axisLine={false}
                       width="auto"
+                      tickMargin={4}
                       tick={AXIS_TICK}
                       tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
                     />
@@ -637,7 +642,7 @@ export function UsageGraphsPattern() {
             <CardHeader>
               <CardTitle>Request breakdown</CardTitle>
             </CardHeader>
-            <CardContent className="flex items-center gap-4">
+            <CardContent className="flex flex-row items-center gap-3">
               <DonutChart
                 values={DONUT_SEGMENTS}
                 format={(value) => `${Math.round(value * 1000)}ms`}

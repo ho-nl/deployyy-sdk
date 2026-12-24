@@ -500,7 +500,7 @@ export function MailInboxPattern() {
         {/* Two-pane Inbox split container */}
         <Card className="grid min-h-[28rem] grid-cols-1 divide-y divide-border-secondary overflow-hidden py-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:divide-x lg:divide-y-0">
           {/* Left pane: headerless message list */}
-          <div className="min-w-0 [&_thead]:hidden">
+          <div className="min-w-0 overflow-hidden [&_table]:w-full [&_table]:table-fixed [&_thead]:hidden">
             <DataTable
               id="pattern-mail-inbox"
               columns={columns}
