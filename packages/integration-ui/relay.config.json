@@ -1,0 +1,37 @@
+{
+  "src": "./src/relay/operations",
+  "schema": "../integration-gateway/src/platform.schema.graphql",
+  "artifactDirectory": "./src/__generated__",
+  "language": "typescript",
+  "noSourceControl": true,
+  "eagerEsModules": true,
+  "useImportTypeSyntax": true,
+  "typescriptExcludeUndefinedFromNullableUnion": true,
+  "requireCustomScalarTypes": true,
+  "customScalarTypes": {
+    "Date": "string",
+    "DateTime": "string",
+    "Duration": "number",
+    "JSON": "unknown",
+    "Quantity": "string",
+    "StringMap": {
+      "name": "StringMap",
+      "path": "./src/relay/scalars"
+    },
+    "BigInt": {
+      "name": "GraphQLBigInt",
+      "path": "./src/relay/scalars"
+    },
+    "UUID": "string",
+    "LagoGraphQL_ISO8601Date": "string",
+    "LagoGraphQL_ISO8601DateTime": "string",
+    "LagoGraphQL_ChargeFilterValues": {
+      "name": "LagoChargeFilterValues",
+      "path": "./src/relay/scalars"
+    }
+  },
+  "excludes": [
+    "**/node_modules/**",
+    "**/__generated__/**"
+  ]
+}

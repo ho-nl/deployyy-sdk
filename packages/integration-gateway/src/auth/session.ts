@@ -1,0 +1,88 @@
+import "server-only"
+
+import { cookies } from "next/headers"
+import { cache } from "react"
+
+import { activate, type SessionOrganization } from "./activeOrg.ts"
+import { open, seal } from "./jwe.ts"
+import { appDomain } from "./origins.ts"
+import { decodeSession, sealWithinBudget } from "./sealed.ts"
+import {
+  readSessionFromCookieHeader,
+  SESSION_COOKIE,
+  type RoleGrants,
+  type Session,
+  type SessionOrg,
+  type SessionPayload,
+} from "./sessionReader.ts"
+
+export {
+  readSessionFromCookieHeader,
+  SESSION_COOKIE,
+  type RoleGrants,
+  type Session,
+  type SessionOrg,
+  type SessionOrganization,
+  type SessionPayload,
+}
+
+const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60
+const REMEMBERED_SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60
+
+export function sessionLifetimeSeconds(payload: {
+  refreshToken?: string
+}): number {
+  return payload.refreshToken
+    ? REMEMBERED_SESSION_MAX_AGE_SECONDS
+    : SESSION_MAX_AGE_SECONDS
+}
+
+export function sealSession(payload: SessionPayload): Promise<string> {
+  return sealWithinBudget(payload, seal, SESSION_COOKIE)
+}
+
+export function sessionCookieOptions(
+  origin: string,
+  maxAge: number = SESSION_MAX_AGE_SECONDS
+) {
+  return {
+    httpOnly: true,
+    secure: origin.startsWith("https://"),
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge,
+  }
+}
+
+export function clearedSessionCookieOptions(origin: string) {
+  return { ...sessionCookieOptions(origin), maxAge: 0 }
+}
+
+export function expireDomainSession<T extends Response>(
+  response: T,
+  origin: string
+): T {
+  const domain = appDomain()
+  const host = URL.parse(origin)?.hostname
+  if (host === domain || host?.endsWith(`.${domain}`)) {
+    response.headers.append(
+      "set-cookie",
+      `${SESSION_COOKIE}=; Domain=${domain}; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`
+    )
+  }
+  return response
+}
+
+export const readSessionPayload = cache(
+  async (): Promise<SessionPayload | null> => {
+    const jar = await cookies()
+    const payload = await open(jar.get(SESSION_COOKIE)?.value)
+    return payload ? decodeSession(payload) : null
+  }
+)
+
+export const getSession = cache(async (): Promise<Session | null> => {
+  const session = await readSessionPayload()
+  if (!session) return null
+  return activate(session)
+})

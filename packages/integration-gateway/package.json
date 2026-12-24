@@ -5,19 +5,42 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./auth": "./src/auth/index.ts",
+    "./auth/href": "./src/auth/href.ts",
+    "./auth/routes": "./src/auth/routes.ts",
+    "./product-gateway": "./src/productGateway.ts",
+    "./request-origin": "./src/auth/requestOrigin.ts",
     "./session": "./src/session/session.ts",
     "./principal": "./src/principal.ts",
-    "./services": "./src/services/index.ts"
+    "./services": "./src/services/index.ts",
+    "./platform.schema.graphql": "./src/platform.schema.graphql"
   },
   "dependencies": {
+    "@graphql-tools/delegate": "12.3.0",
+    "@graphql-tools/schema": "^10.0.24",
+    "@graphql-tools/stitch": "10.4.0",
+    "@graphql-tools/utils": "^11.1.0",
     "graphql": "16.14.2",
-    "jose": "^6.2.9"
+    "graphql-yoga": "^5.13.4",
+    "jose": "^6.2.9",
+    "openid-client": "^6.8.6",
+    "server-only": "^0.0.1"
+  },
+  "peerDependencies": {
+    "next": ">=16"
+  },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    }
   },
   "devDependencies": {
-    "@types/node": "^22"
+    "@types/node": "^22",
+    "next": "16.4.6"
   },
   "scripts": {
+    "extract-schema": "node scripts/extract-platform-schema.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "node --conditions react-server --test \"src/**/*.test.ts\""
   }
 }

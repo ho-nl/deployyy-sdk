@@ -3,7 +3,6 @@
 import Link from "next/link"
 import {
   CheckIcon,
-  ChevronsUpDownIcon,
   LogOutIcon,
   MoonIcon,
   PlusIcon,
@@ -11,8 +10,15 @@ import {
   UserIcon,
 } from "lucide-react"
 import { useTheme } from "next-themes"
+import * as React from "react"
 import { PopoverOrSheet } from "@deployyy/ui/PopoverOrSheet"
 import { Separator } from "@deployyy/ui/Separator"
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@deployyy/ui/Sidebar"
 import { cn } from "@deployyy/ui/lib/utils"
 
 export interface SwitcherTeam {
@@ -27,8 +33,15 @@ export interface SwitcherViewer {
   avatarUrl?: string | null
 }
 
+const TRIGGER_LABEL =
+  "min-w-0 flex-1 truncate font-[450] transition-opacity duration-150 ease-emphasized motion-reduce:transition-none sidebar-folded:hidden"
+
+const ROW =
+  "flex h-8 items-center gap-2.5 rounded-option px-2 text-left text-sm text-foreground transition-colors duration-150 hover:bg-muted [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
+
 /**
- * Bottom-left Team and Account switcher matching Deployyy Console's NavUser layout.
+ * Bottom-left Team and Account switcher matching Deployyy Console's NavUser
+ * layout and collapsed icon-rail behavior.
  */
 export function AccountSwitcher({
   viewer,
@@ -51,6 +64,8 @@ export function AccountSwitcher({
   signOutHref?: string
   className?: string
 }) {
+  const [open, setOpen] = React.useState(false)
+  const { folded, isMobile, setOpenMobile } = useSidebar()
   const { setTheme, resolvedTheme } = useTheme()
   const active = teams.find((t) => t.slug === activeTeamSlug) ?? teams[0]
   const label = active?.displayName ?? viewer.name
@@ -65,89 +80,92 @@ export function AccountSwitcher({
     return a.displayName.localeCompare(b.displayName)
   })
 
+  const close = () => {
+    setOpen(false)
+    setOpenMobile(false)
+  }
+
   return (
-    <PopoverOrSheet
-      title="Switch team"
-      trigger={
-        <button
-          type="button"
-          className={cn(
-            "flex h-9 w-full items-center justify-between gap-2 rounded-popover px-2 text-left text-sm text-sidebar-accent-foreground transition-colors hover:bg-sidebar-hover",
-            className
-          )}
+    <SidebarMenu className={className}>
+      <SidebarMenuItem>
+        <PopoverOrSheet
+          open={open}
+          onOpenChange={setOpen}
+          title="Switch team"
+          side={isMobile ? "bottom" : "right"}
+          align="end"
+          sideOffset={8}
+          trigger={
+            <SidebarMenuButton
+              size="lg"
+              tooltip={folded && !isMobile ? label : undefined}
+              className="data-open:bg-sidebar-hover data-open:text-sidebar-accent-foreground"
+            >
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-[6px] bg-white/15 text-[11px] font-semibold text-sidebar-accent-foreground">
+                {initials || "D"}
+              </span>
+              <span data-testid="sidebar-user-name" className={TRIGGER_LABEL}>
+                {label}
+              </span>
+            </SidebarMenuButton>
+          }
+          className="w-64 p-1.5"
         >
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-element bg-white/15 text-[11px] font-semibold">
-              {initials || "D"}
-            </span>
-            <span className="truncate font-medium">{label}</span>
-          </span>
-          <ChevronsUpDownIcon className="size-3.5 shrink-0 text-sidebar-muted-foreground" />
-        </button>
-      }
-      className="w-64 p-1.5"
-    >
-      <div className="px-2 py-1 text-[11px] font-medium text-muted-foreground">
-        Teams
-      </div>
-      <ul className="flex flex-col gap-0.5">
-        {sortedTeams.map((team) => {
-          const isCurrent = team.slug === active?.slug
-          return (
-            <li key={team.slug}>
-              <Link
-                prefetch={false}
-                href={onTeamHref(team.slug)}
-                className={cn(
-                  "flex h-8 items-center justify-between gap-2 rounded-option px-2 text-sm hover:bg-accent hover:text-accent-foreground",
-                  isCurrent && "bg-accent/70 font-medium"
-                )}
-              >
-                <span className="truncate">{team.displayName}</span>
-                {isCurrent ? <CheckIcon className="size-3.5 shrink-0" /> : null}
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-      {canCreateTeam ? (
-        <Link
-          prefetch={false}
-          href={createTeamHref}
-          className="mt-0.5 flex h-8 items-center gap-2 rounded-option px-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        >
-          <PlusIcon className="size-3.5" />
-          <span>Create new team</span>
-        </Link>
-      ) : null}
-      <Separator className="my-1.5" />
-      <div className="flex flex-col gap-0.5">
-        <Link
-          prefetch={false}
-          href={accountHref}
-          className="flex h-8 items-center gap-2 rounded-option px-2 text-sm hover:bg-accent hover:text-accent-foreground"
-        >
-          <UserIcon className="size-3.5 text-muted-foreground" />
-          <span className="truncate">{viewer.name}</span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-          className="flex h-8 w-full items-center gap-2 rounded-option px-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
-        >
-          <SunIcon className="hidden size-3.5 text-muted-foreground dark:inline" />
-          <MoonIcon className="inline size-3.5 text-muted-foreground dark:hidden" />
-          <span className="hidden dark:inline">Light theme</span>
-          <span className="inline dark:hidden">Dark theme</span>
-        </button>
-        <a
-          href={signOutHref}
-          className="flex h-8 items-center gap-2 rounded-option px-2 text-sm hover:bg-accent hover:text-accent-foreground"
-        >
-          <LogOutIcon className="size-3.5 text-muted-foreground" />
-          <span>Sign out</span>
-        </a>
-      </div>
-    </PopoverOrSheet>
+          <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
+            Teams
+          </div>
+          <ul className="flex flex-col gap-0.5">
+            {sortedTeams.map((team) => {
+              const isCurrent = team.slug === active?.slug
+              return (
+                <li key={team.slug}>
+                  <Link
+                    prefetch={false}
+                    href={onTeamHref(team.slug)}
+                    onClick={close}
+                    className={cn(ROW, isCurrent && "bg-muted font-medium")}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{team.displayName}</span>
+                    {isCurrent ? <CheckIcon className="size-3.5 shrink-0 text-primary" /> : null}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+          {canCreateTeam ? (
+            <Link
+              prefetch={false}
+              href={createTeamHref}
+              onClick={close}
+              className={cn(ROW, "mt-0.5 text-muted-foreground")}
+            >
+              <PlusIcon />
+              <span>Create new team</span>
+            </Link>
+          ) : null}
+          <Separator className="my-1.5" />
+          <div className="flex flex-col gap-0.5">
+            <Link prefetch={false} href={accountHref} onClick={close} className={ROW}>
+              <UserIcon />
+              <span className="truncate">{viewer.name}</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+              className={cn(ROW, "w-full")}
+            >
+              <SunIcon className="hidden dark:inline" />
+              <MoonIcon className="inline dark:hidden" />
+              <span className="hidden dark:inline">Light theme</span>
+              <span className="inline dark:hidden">Dark theme</span>
+            </button>
+            <a href={signOutHref} className={ROW}>
+              <LogOutIcon />
+              <span>Sign out</span>
+            </a>
+          </div>
+        </PopoverOrSheet>
+      </SidebarMenuItem>
+    </SidebarMenu>
   )
 }

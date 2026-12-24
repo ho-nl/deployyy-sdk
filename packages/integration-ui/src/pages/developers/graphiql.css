@@ -1,0 +1,31 @@
+.graphql-explorer .graphiql-container[data-theme],
+.graphql-execute[data-theme] {
+  --bg-canvas: from var(--background) l c h;
+  --bg-elevated: from var(--card) l c h;
+  --bg-subtle: from var(--muted) l c h;
+  --bg-overlay: from var(--secondary) l c h;
+  --border-default: from var(--border) l c h;
+  --border-muted: from var(--border-secondary) l c h;
+  --border-strong: from var(--border-strong) l c h;
+  --fg-default: from var(--foreground) l c h;
+  --fg-strong: from var(--foreground) l c h;
+  --fg-muted: from var(--muted-foreground) l c h;
+  --fg-subtle: from var(--muted-foreground) l c h;
+  --fg-dim: from var(--muted-foreground) l c h;
+  --fg-disabled: from var(--disabled-foreground) l c h;
+  --accent-red: from var(--destructive) l c h;
+  --btn-primary: from var(--button-primary) l c h;
+  --btn-primary-border: from var(--button-primary) l c h;
+  --radius-sm: var(--radius-element);
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-container);
+  --font-family: var(--font-sans);
+}
+
+.graphql-explorer .graphiql-top-bar {
+  display: none;
+}
+
+.graphql-explorer .graphiql-dropdown-content {
+  z-index: 50;
+}

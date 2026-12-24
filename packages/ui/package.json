@@ -6,6 +6,8 @@
   "exports": {
     "./styles.css": "./src/styles/globals.css",
     "./dotmatrix.css": "./src/styles/dotmatrix-loader.css",
+    "./font": "./src/font.ts",
+    "./pageWidth": "./src/lib/pageWidth.ts",
     "./*": "./src/components/*.tsx",
     "./form/*": "./src/form/*.tsx",
     "./form/fieldVariant": "./src/form/fieldVariant.ts",

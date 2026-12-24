@@ -14,6 +14,13 @@ export {
   type SignPrincipalOptions,
 } from "./principal.ts"
 export {
+  createProductGateway,
+  getPlatformSchemaSDL,
+  type ProductGateway,
+  type ProductGatewayContext,
+  type ProductGatewayOptions,
+} from "./productGateway.ts"
+export {
   MAX_SESSION_COOKIE_BYTES,
   openSession,
   readCookie,

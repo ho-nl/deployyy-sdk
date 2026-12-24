@@ -8,6 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "relay": "pnpm --filter @deployyy/integration-ui relay",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --workspace-concurrency=1 test"
   },
@@ -19,6 +20,7 @@
     "next": "16.4.6",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "relay-compiler": "21.0.1",
     "typescript": "^7.0.2"
   }
 }

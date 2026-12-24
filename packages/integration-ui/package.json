@@ -4,11 +4,25 @@
   "private": true,
   "type": "module",
   "exports": {
+    ".": "./src/index.ts",
+    "./providers": "./src/providers/DeployyyRootProviders.tsx",
+    "./context": "./src/context/PlatformAppContext.tsx",
+    "./headers": "./src/next/withDeployyyHeaders.mjs",
     "./auth": "./src/auth/createAuth.ts",
     "./shell": "./src/shell/AppShell.tsx",
-    "./shell/ProductSwitcher": "./src/shell/ProductSwitcher.tsx",
-    "./shell/AccountSwitcher": "./src/shell/AccountSwitcher.tsx",
-    "./shell/SettingsSecondaryNav": "./src/shell/SettingsSecondaryNav.tsx",
+    "./shell/*": "./src/shell/*.tsx",
+    "./shell/navigationGuard": "./src/shell/navigationGuard.ts",
+    "./shell/drawer": "./src/shell/drawer.ts",
+    "./hooks/*": "./src/hooks/*.ts",
+    "./pages/settings": "./src/pages/settings/index.ts",
+    "./pages/team": "./src/pages/team/index.ts",
+    "./pages/audit": "./src/pages/audit/index.ts",
+    "./pages/billing": "./src/pages/billing/index.ts",
+    "./pages/account": "./src/pages/account/index.ts",
+    "./pages/teams": "./src/pages/teams/index.ts",
+    "./pages/developers": "./src/pages/developers/index.ts",
+    "./pages/admin": "./src/pages/admin/index.ts",
+    "./pages/showcase": "./src/pages/showcase/index.ts",
     "./settings": "./src/settings/SharedBilling.tsx",
     "./intl": "./src/intl/intl.ts",
     "./intl/DateTimeFormat": "./src/intl/DateTimeFormat.tsx",
@@ -19,9 +33,21 @@
     "@deployyy/integration-gateway": "workspace:*",
     "@deployyy/relay": "workspace:*",
     "@deployyy/ui": "workspace:*",
+    "@graphiql/react": "1.0.2",
+    "@graphiql/toolkit": "1.0.1",
+    "@tanstack/react-table": "^9.1.2",
+    "date-fns": "^4.4.0",
+    "graphiql": "6.0.1",
+    "graphql": "16.14.2",
+    "graphql-sse": "^2.6.3",
     "lucide-react": "^1.31.0",
     "next-themes": "^0.4.6",
-    "openid-client": "^6.8.6"
+    "openid-client": "^6.8.6",
+    "react-hook-form": "^7.91.0",
+    "react-relay": "21.0.1",
+    "relay-runtime": "21.0.1",
+    "uqr": "0.1.2",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "next": ">=16",
@@ -34,9 +60,12 @@
     "@types/react-dom": "^19",
     "next": "16.4.6",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "relay-compiler": "21.0.1"
   },
   "scripts": {
+    "relay": "relay-compiler --noWatchman",
+    "relay:check": "relay-compiler --noWatchman --validate",
     "typecheck": "tsc --noEmit"
   }
 }
