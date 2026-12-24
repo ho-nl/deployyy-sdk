@@ -24,6 +24,7 @@ export {
   DeployyyRootProviders,
   SCROLLBARS_SCRIPT,
 } from "./providers/DeployyyRootProviders.tsx"
+export { AppSwitcher } from "./shell/AppSwitcher.tsx"
 export {
   AppShell,
   type PrimaryNavItem,
@@ -57,10 +58,22 @@ export { NotificationBell, NotificationBellPopover } from "./shell/NotificationB
 export { ProductSwitcher, type SwitcherProduct } from "./shell/ProductSwitcher.tsx"
 export { SaveBar } from "./shell/SaveBar.tsx"
 export {
+  ScopeBarView,
+  ScopeChip,
+  ScopeChipRow,
+  type ScopeCreate,
+  type ScopeLevel,
+  type ScopeOption,
+} from "./shell/ScopeChip.tsx"
+export {
   SettingsSecondaryNav,
   type SecondaryNavGroup,
   type SecondaryNavItem,
 } from "./shell/SettingsSecondaryNav.tsx"
+export {
+  useSidebarViewActions,
+  type SidebarViewActionTarget,
+} from "./shell/useSidebarViewActions.tsx"
 export { useTableViews, type SavedTableView } from "./hooks/useTableViews.ts"
 export { useSearchParamsSet } from "./hooks/useSearchParamsSet.ts"
 export { TeamSettingsPage } from "./pages/settings/index.ts"

@@ -21,6 +21,7 @@ import {
 } from "react-relay"
 
 import { ConnectionTable } from "@deployyy/relay/ConnectionTable"
+import { useMutationForm } from "@deployyy/relay/form"
 import { Alert, AlertDescription, AlertTitle } from "@deployyy/ui/Alert"
 import { Badge } from "@deployyy/ui/Badge"
 import { Button } from "@deployyy/ui/Button"
@@ -30,6 +31,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogFormFooter,
   DialogHeader,
   DialogTitle,
 } from "@deployyy/ui/Dialog"
@@ -40,15 +42,14 @@ import {
   DropdownMenuTrigger,
 } from "@deployyy/ui/DropdownMenu"
 import { EmptyState } from "@deployyy/ui/EmptyState"
-import { Field, FieldDescription, FieldLabel } from "@deployyy/ui/Field"
-import { Input } from "@deployyy/ui/Input"
+import { RadioGroupField } from "@deployyy/ui/form/choiceFields"
+import { FieldVariant } from "@deployyy/ui/form/fieldVariant"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@deployyy/ui/Select"
+  FormErrorSnackbar,
+  FormSuccessSnackbar,
+  SubmitButton,
+} from "@deployyy/ui/form/formStatus"
+import { TextField } from "@deployyy/ui/form/textFields"
 import { toast } from "@deployyy/ui/lib/toast"
 
 import { DateFormat } from "../../intl/DateTimeFormat.tsx"
@@ -106,11 +107,13 @@ export function TeamMembersPage({
   const team = data.team
 
   const [inviteOpen, setInviteOpen] = useState(false)
-  const [inviteAccount, setInviteAccount] = useState("")
-  const [inviteRole, setInviteRole] = useState<TeamRole>("DEVELOPER")
-  const [commitInvite, inviting] = useMutation<TeamMemberInviteMutation>(
-    TeamMemberInviteMutationNode
-  )
+  const [invitedAccount, setInvitedAccount] = useState("")
+  const inviteForm = useMutationForm<
+    TeamMemberInviteMutation,
+    { account: string; role: TeamRole }
+  >(TeamMemberInviteMutationNode, {
+    defaultValues: { account: "", role: "DEVELOPER" },
+  })
 
   if (!team) {
     return (
@@ -141,8 +144,7 @@ export function TeamMembersPage({
           disabled={!inviteAbility.allowed}
           title={inviteAbility.message ?? undefined}
           onClick={() => {
-            setInviteAccount("")
-            setInviteRole("DEVELOPER")
+            inviteForm.reset({ account: "", role: "DEVELOPER" })
             setInviteOpen(true)
           }}
           data-testid="member-invite-open"
@@ -165,85 +167,66 @@ export function TeamMembersPage({
         <DialogContent>
           <DialogHeader>
             <DialogTitle icon={UserIcon}>Invite member</DialogTitle>
-            <DialogDescription>
-              Invite someone by email address to join{" "}
-              {team.displayName || team.slug}.
-            </DialogDescription>
           </DialogHeader>
-          <form
-            className="grid gap-4"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!inviteAccount.trim()) return
-              commitInvite({
-                variables: {
-                  input: {
-                    teamId: team.id,
-                    account: inviteAccount.trim(),
-                    role: inviteRole,
-                  },
-                },
-                onCompleted(_resp, errors) {
-                  if (errors?.length) {
-                    toast.error(errors[0]?.message ?? "Failed to invite member")
-                    return
-                  }
-                  toast.success(`Invited ${inviteAccount.trim()}`)
+          <FieldVariant value="pill">
+            <form
+              noValidate
+              className="grid gap-2"
+              onSubmit={inviteForm.handleMutation(
+                async ({ account, role }, mutate) => {
+                  const trimmed = account.trim()
+                  const result = await mutate({
+                    variables: {
+                      input: {
+                        teamId: team.id,
+                        account: trimmed,
+                        role,
+                      },
+                    },
+                  })
+                  if (!result) return
+                  setInvitedAccount(trimmed)
                   setInviteOpen(false)
                   setFetchKey((k) => k + 1)
-                },
-                onError: (err) => { toast.error(err.message) },
-              })
-            }}
-          >
-            <Field>
-              <FieldLabel htmlFor="invite-email">Email address</FieldLabel>
-              <Input
-                id="invite-email"
-                type="email"
-                required
+                }
+              )}
+            >
+              <TextField
+                control={inviteForm.control}
+                name="account"
+                label="Email or login"
+                autoComplete="off"
+                spellCheck={false}
                 placeholder="colleague@company.com"
-                value={inviteAccount}
-                onChange={(e) => setInviteAccount(e.target.value)}
+                required
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="invite-role">Role</FieldLabel>
-              <Select
-                value={inviteRole}
-                onValueChange={(v) => setInviteRole(v as TeamRole)}
-              >
-                <SelectTrigger id="invite-role">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {availableRoles.map((role) => (
-                    <SelectItem key={role} value={role}>
-                      {ROLE_LABELS[role] ?? role}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldDescription>
-                Owners manage billing, members, and team settings. Developers
-                work across all team products.
-              </FieldDescription>
-            </Field>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setInviteOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" loading={inviting}>
-                Send invite
-              </Button>
-            </DialogFooter>
-          </form>
+              <RadioGroupField
+                control={inviteForm.control}
+                name="role"
+                label="Role"
+                options={availableRoles.map((role) => ({
+                  value: role,
+                  label: ROLE_LABELS[role] ?? role,
+                }))}
+                required
+              />
+              <DialogFormFooter
+                form={inviteForm}
+                submit={
+                  <SubmitButton control={inviteForm.control}>
+                    Invite member
+                  </SubmitButton>
+                }
+              />
+            </form>
+          </FieldVariant>
         </DialogContent>
       </Dialog>
+
+      <FormErrorSnackbar control={inviteForm.control} />
+      <FormSuccessSnackbar control={inviteForm.control}>
+        Invited {invitedAccount}
+      </FormSuccessSnackbar>
     </TeamPage>
   )
 }
@@ -264,12 +247,15 @@ function MemberConnectionTable({
   const [refreshing, startTransition] = useTransition()
 
   const [roleTarget, setRoleTarget] = useState<MemberNode | null>(null)
-  const [nextRole, setNextRole] = useState<TeamRole>("DEVELOPER")
+  const [roleUpdatedName, setRoleUpdatedName] = useState("")
   const [removeTarget, setRemoveTarget] = useState<MemberNode | null>(null)
 
-  const [commitRole, changingRole] = useMutation<TeamMemberRoleChangeMutation>(
-    TeamMemberRoleChangeMutationNode
-  )
+  const roleForm = useMutationForm<
+    TeamMemberRoleChangeMutation,
+    { role: TeamRole }
+  >(TeamMemberRoleChangeMutationNode, {
+    defaultValues: { role: "DEVELOPER" },
+  })
   const [commitRemove, removing] = useMutation<TeamMemberRemoveMutation>(
     TeamMemberRemoveMutationNode
   )
@@ -311,7 +297,7 @@ function MemberConnectionTable({
               {(original.name || original.email || "?").slice(0, 2).toUpperCase()}
             </span>
             <div className="min-w-0">
-              <div className="truncate font-medium text-foreground">
+              <div className="truncate text-foreground">
                 {original.name || original.email || original.userId}
               </div>
               {original.email ? (
@@ -462,7 +448,9 @@ function MemberConnectionTable({
                   {canChange ? (
                     <DropdownMenuItem
                       onClick={() => {
-                        setNextRole((original.role as TeamRole) ?? "DEVELOPER")
+                        roleForm.reset({
+                          role: (original.role as TeamRole) ?? "DEVELOPER",
+                        })
                         setRoleTarget(original)
                       }}
                     >
@@ -530,59 +518,58 @@ function MemberConnectionTable({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Change role for {roleTarget?.name}</DialogTitle>
+            <DialogTitle icon={UserCogIcon}>
+              Change role for {roleTarget?.name}
+            </DialogTitle>
           </DialogHeader>
-          <Select
-            value={nextRole}
-            onValueChange={(v) => setNextRole(v as TeamRole)}
-          >
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {availableRoles.map((role) => (
-                <SelectItem key={role} value={role}>
-                  {ROLE_LABELS[role] ?? role}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRoleTarget(null)}>
-              Cancel
-            </Button>
-            <Button
-              loading={changingRole}
-              onClick={() => {
+          <FieldVariant value="pill">
+            <form
+              noValidate
+              className="grid gap-2"
+              onSubmit={roleForm.handleMutation(async ({ role }, mutate) => {
                 if (!roleTarget) return
-                commitRole({
+                const result = await mutate({
                   variables: {
                     input: {
                       teamId,
                       memberId: roleTarget.id,
-                      role: nextRole,
+                      role,
                     },
                   },
-                  onCompleted(_r, errors) {
-                    if (errors?.length) {
-                      toast.error(errors[0]?.message ?? "Role change failed")
-                      return
-                    }
-                    toast.success(
-                      `Updated ${roleTarget.name} to ${ROLE_LABELS[nextRole] ?? nextRole}`
-                    )
-                    setRoleTarget(null)
-                    refresh()
-                  },
-                  onError: (e) => { toast.error(e.message) },
                 })
-              }}
+                if (!result) return
+                setRoleUpdatedName(roleTarget.name || roleTarget.email || "member")
+                setRoleTarget(null)
+                refresh()
+              })}
             >
-              Save role
-            </Button>
-          </DialogFooter>
+              <RadioGroupField
+                control={roleForm.control}
+                name="role"
+                label="Role"
+                options={availableRoles.map((role) => ({
+                  value: role,
+                  label: ROLE_LABELS[role] ?? role,
+                }))}
+                required
+              />
+              <DialogFormFooter
+                form={roleForm}
+                submit={
+                  <SubmitButton control={roleForm.control}>
+                    Save role
+                  </SubmitButton>
+                }
+              />
+            </form>
+          </FieldVariant>
         </DialogContent>
       </Dialog>
+
+      <FormErrorSnackbar control={roleForm.control} />
+      <FormSuccessSnackbar control={roleForm.control}>
+        Updated role for {roleUpdatedName}
+      </FormSuccessSnackbar>
 
       <Dialog
         open={Boolean(removeTarget)}
@@ -590,7 +577,9 @@ function MemberConnectionTable({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Remove {removeTarget?.name}</DialogTitle>
+            <DialogTitle icon={Trash2Icon}>
+              Remove {removeTarget?.name}
+            </DialogTitle>
             <DialogDescription>
               They will lose access to this team across every Deployyy product.
             </DialogDescription>

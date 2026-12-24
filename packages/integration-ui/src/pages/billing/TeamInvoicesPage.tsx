@@ -93,7 +93,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
         cell: ({ row: { original } }) => (
           <Link
             href={teamInvoiceHref(team.slug, original.lagoId)}
-            className="font-mono text-xs font-medium text-foreground hover:underline"
+            className="font-mono text-xs text-foreground hover:underline"
           >
             {original.number}
           </Link>
@@ -130,7 +130,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
         header: "Total",
         meta: { numeric: true },
         cell: ({ row: { original } }) => (
-          <span className="font-mono text-xs font-medium">
+          <span className="font-mono text-xs">
             {money(original.totalAmountCents, original.currency)}
           </span>
         ),

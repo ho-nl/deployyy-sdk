@@ -9,6 +9,7 @@ import { useEffect, useState } from "react"
 import { useLazyLoadQuery, useMutation } from "react-relay"
 
 import { SIGN_OUT_HREF } from "@deployyy/integration-gateway/auth/href"
+import { useMutationForm } from "@deployyy/relay/form"
 import { ActionList, ActionListRow } from "@deployyy/ui/ActionList"
 import { Alert, AlertDescription, AlertTitle } from "@deployyy/ui/Alert"
 import { Badge } from "@deployyy/ui/Badge"
@@ -17,11 +18,17 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
+  DialogFormFooter,
   DialogHeader,
   DialogTitle,
 } from "@deployyy/ui/Dialog"
 import { Field, FieldLabel } from "@deployyy/ui/Field"
+import { FieldVariant } from "@deployyy/ui/form/fieldVariant"
+import {
+  FormErrorSnackbar,
+  SubmitButton,
+} from "@deployyy/ui/form/formStatus"
+import { TextField } from "@deployyy/ui/form/textFields"
 import { Input } from "@deployyy/ui/Input"
 import { SettingsCard } from "@deployyy/ui/SettingsCard"
 import { toast } from "@deployyy/ui/lib/toast"
@@ -62,7 +69,6 @@ export function AccountGeneralPage() {
   const [email, setEmail] = useState(emailInfo?.email ?? "")
   const [verifyCode, setVerifyCode] = useState("")
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const [confirmEmail, setConfirmEmail] = useState("")
 
   useEffect(() => {
     if (!profile) return
@@ -85,9 +91,12 @@ export function AccountGeneralPage() {
   const [commitResend, resending] = useMutation<AccountEmailResendMutation>(
     AccountEmailResendMutationNode
   )
-  const [commitDelete, deleting] = useMutation<AccountDeleteMutation>(
-    AccountDeleteMutationNode
-  )
+  const deleteForm = useMutationForm<
+    AccountDeleteMutation,
+    { confirmation: string }
+  >(AccountDeleteMutationNode, {
+    defaultValues: { confirmation: "" },
+  })
 
   if (!viewer) {
     return (
@@ -314,7 +323,7 @@ export function AccountGeneralPage() {
           title={viewer.actions.delete?.message ?? undefined}
           description="Permanently deletes your Deployyy account across all products"
           onClick={() => {
-            setConfirmEmail("")
+            deleteForm.reset({ confirmation: "" })
             setDeleteOpen(true)
           }}
         >
@@ -325,47 +334,61 @@ export function AccountGeneralPage() {
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete your account</DialogTitle>
+            <DialogTitle icon={Trash2Icon}>Delete your account</DialogTitle>
             <DialogDescription>
-              This removes your Zitadel account and personal team. Type{" "}
+              Removes your account and personal team. Type{" "}
               <span className="font-mono font-medium">
                 {emailInfo?.email || viewer.username}
               </span>{" "}
               to confirm.
             </DialogDescription>
           </DialogHeader>
-          <Input
-            value={confirmEmail}
-            onChange={(e) => setConfirmEmail(e.target.value)}
-            placeholder={emailInfo?.email || viewer.username || ""}
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              tone="critical"
-              loading={deleting}
-              disabled={confirmEmail !== (emailInfo?.email || viewer.username)}
-              onClick={() =>
-                commitDelete({
-                  variables: { input: { confirmation: confirmEmail } },
-                  onCompleted(_r, errors) {
-                    if (errors?.length) {
-                      toast.error(errors[0]?.message ?? "Deletion failed")
-                      return
-                    }
-                    window.location.assign(SIGN_OUT_HREF)
-                  },
-                  onError: (e) => { toast.error(e.message) },
-                })
-              }
+          <FieldVariant value="pill">
+            <form
+              noValidate
+              className="grid gap-2"
+              onSubmit={deleteForm.handleMutation(
+                async ({ confirmation }, mutate) => {
+                  const result = await mutate({
+                    variables: { input: { confirmation: confirmation.trim() } },
+                  })
+                  if (!result) return
+                  window.location.assign(SIGN_OUT_HREF)
+                }
+              )}
             >
-              Delete account
-            </Button>
-          </DialogFooter>
+              <TextField
+                control={deleteForm.control}
+                name="confirmation"
+                label="Confirmation"
+                placeholder={emailInfo?.email || viewer.username || ""}
+                autoComplete="off"
+                spellCheck={false}
+                required
+                rules={{
+                  validate: (value) => {
+                    const expected = emailInfo?.email || viewer.username || ""
+                    return (
+                      String(value).trim() === expected ||
+                      `Type ${expected} to confirm`
+                    )
+                  },
+                }}
+              />
+              <DialogFormFooter
+                form={deleteForm}
+                submit={
+                  <SubmitButton control={deleteForm.control} tone="critical">
+                    Delete account
+                  </SubmitButton>
+                }
+              />
+            </form>
+          </FieldVariant>
         </DialogContent>
       </Dialog>
+
+      <FormErrorSnackbar control={deleteForm.control} />
     </AccountPage>
   )
 }

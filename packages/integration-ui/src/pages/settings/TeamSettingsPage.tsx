@@ -12,6 +12,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react"
 import { useLazyLoadQuery, useMutation } from "react-relay"
 
+import { useMutationForm } from "@deployyy/relay/form"
 import { ActionList, ActionListRow } from "@deployyy/ui/ActionList"
 import { Alert, AlertDescription, AlertTitle } from "@deployyy/ui/Alert"
 import { Badge } from "@deployyy/ui/Badge"
@@ -20,11 +21,18 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
+  DialogFormFooter,
   DialogHeader,
   DialogTitle,
 } from "@deployyy/ui/Dialog"
 import { Field, FieldDescription, FieldLabel } from "@deployyy/ui/Field"
+import { FieldVariant } from "@deployyy/ui/form/fieldVariant"
+import {
+  FormErrorSnackbar,
+  FormSuccessSnackbar,
+  SubmitButton,
+} from "@deployyy/ui/form/formStatus"
+import { TextField } from "@deployyy/ui/form/textFields"
 import { Input } from "@deployyy/ui/Input"
 import { SettingsCard } from "@deployyy/ui/SettingsCard"
 import { Switch } from "@deployyy/ui/Switch"
@@ -85,7 +93,6 @@ export function TeamSettingsPage({
   const [requireMfa, setRequireMfa] = useState(Boolean(team?.requireMfa))
   const [exporting, setExporting] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const [confirmSlug, setConfirmSlug] = useState("")
 
   useEffect(() => {
     if (!team) return
@@ -101,8 +108,12 @@ export function TeamSettingsPage({
   const [commitLegal, acceptingLegal] = useMutation<TeamLegalAcceptMutation>(
     TeamLegalAcceptMutationNode
   )
-  const [commitDeleteReq, requestingDelete] =
-    useMutation<TeamDeletionRequestMutation>(TeamDeletionRequestMutationNode)
+  const deleteForm = useMutationForm<
+    TeamDeletionRequestMutation,
+    { confirmSlug: string }
+  >(TeamDeletionRequestMutationNode, {
+    defaultValues: { confirmSlug: "" },
+  })
   const [commitDeleteCancel, cancellingDelete] =
     useMutation<TeamDeletionCancelMutation>(TeamDeletionCancelMutationNode)
 
@@ -450,7 +461,7 @@ export function TeamSettingsPage({
             title={team.actions.requestDeletion.message ?? undefined}
             description={`Schedules permanent deletion after a ${team.deletion.graceDays}-day grace period`}
             onClick={() => {
-              setConfirmSlug("")
+              deleteForm.reset({ confirmSlug: "" })
               setDeleteOpen(true)
             }}
             data-testid="settings-deletion-open"
@@ -463,47 +474,62 @@ export function TeamSettingsPage({
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete {team.displayName || team.slug}</DialogTitle>
+            <DialogTitle icon={Trash2Icon}>
+              Delete {team.displayName || team.slug}
+            </DialogTitle>
             <DialogDescription>
               Permanent deletion follows after {team.deletion.graceDays} days.
               Type <span className="font-mono font-medium">{team.slug}</span> to
               confirm.
             </DialogDescription>
           </DialogHeader>
-          <Input
-            value={confirmSlug}
-            onChange={(e) => setConfirmSlug(e.target.value)}
-            placeholder={team.slug}
-            className="font-mono"
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              tone="critical"
-              loading={requestingDelete}
-              disabled={confirmSlug !== team.slug}
-              onClick={() =>
-                commitDeleteReq({
-                  variables: { input: { teamId: team.id, confirmSlug } },
-                  onCompleted(_r, errors) {
-                    if (errors?.length) {
-                      toast.error(errors[0]?.message ?? "Deletion request failed")
-                      return
-                    }
-                    setDeleteOpen(false)
-                    toast.success("Team scheduled for deletion")
-                  },
-                  onError: (e) => { toast.error(e.message) },
-                })
-              }
+          <FieldVariant value="pill">
+            <form
+              noValidate
+              className="grid gap-2"
+              onSubmit={deleteForm.handleMutation(
+                async ({ confirmSlug }, mutate) => {
+                  const result = await mutate({
+                    variables: {
+                      input: { teamId: team.id, confirmSlug: confirmSlug.trim() },
+                    },
+                  })
+                  if (!result) return
+                  setDeleteOpen(false)
+                }
+              )}
             >
-              Delete team
-            </Button>
-          </DialogFooter>
+              <TextField
+                control={deleteForm.control}
+                name="confirmSlug"
+                label="Team slug"
+                placeholder={team.slug}
+                autoComplete="off"
+                spellCheck={false}
+                required
+                rules={{
+                  validate: (value) =>
+                    String(value).trim() === team.slug ||
+                    `Type ${team.slug} to confirm`,
+                }}
+              />
+              <DialogFormFooter
+                form={deleteForm}
+                submit={
+                  <SubmitButton control={deleteForm.control} tone="critical">
+                    Delete team
+                  </SubmitButton>
+                }
+              />
+            </form>
+          </FieldVariant>
         </DialogContent>
       </Dialog>
+
+      <FormErrorSnackbar control={deleteForm.control} />
+      <FormSuccessSnackbar control={deleteForm.control}>
+        Team scheduled for deletion
+      </FormSuccessSnackbar>
     </TeamPage>
   )
 }

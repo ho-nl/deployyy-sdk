@@ -102,7 +102,7 @@ export function AdminTeamsPage({
               <div className="min-w-0">
                 <Link
                   href={href}
-                  className="block truncate font-medium text-foreground hover:underline"
+                  className="block truncate text-foreground hover:underline"
                 >
                   {label}
                 </Link>

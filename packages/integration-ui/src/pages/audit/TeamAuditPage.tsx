@@ -183,7 +183,7 @@ function AuditTable({
                   {name.slice(0, 2).toUpperCase()}
                 </span>
               )}
-              <span className="truncate text-sm font-medium">{name}</span>
+              <span className="truncate text-sm">{name}</span>
             </div>
           )
         },
@@ -200,7 +200,7 @@ function AuditTable({
             onClick={() => setSelected(original)}
             className="min-w-0 text-left hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
-            <div className="truncate font-medium">
+            <div className="truncate">
               {humanizeOperation(original.operation)}
             </div>
             {original.detail ? (

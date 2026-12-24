@@ -17,17 +17,24 @@ import {
 import { useRef, useState, type ReactNode } from "react"
 import { useLazyLoadQuery, useMutation } from "react-relay"
 
+import { useMutationForm } from "@deployyy/relay/form"
 import { Alert, AlertDescription, AlertTitle } from "@deployyy/ui/Alert"
 import { Badge } from "@deployyy/ui/Badge"
 import { Button, ButtonLink } from "@deployyy/ui/Button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
+  DialogFormFooter,
   DialogHeader,
   DialogTitle,
 } from "@deployyy/ui/Dialog"
+import { FieldVariant } from "@deployyy/ui/form/fieldVariant"
+import {
+  FormErrorSnackbar,
+  FormSuccessSnackbar,
+  SubmitButton,
+} from "@deployyy/ui/form/formStatus"
+import { EmailField, TextField } from "@deployyy/ui/form/textFields"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -142,10 +149,6 @@ export function TeamBillingPage({
     useMutation<TeamBillingPaymentMethodRemoveMutation>(
       TeamBillingPaymentMethodRemoveMutationNode
     )
-  const [commitProfile, savingProfile] =
-    useMutation<TeamBillingProfileUpdateMutation>(
-      TeamBillingProfileUpdateMutationNode
-    )
   const [commitBudget, savingBudget] = useMutation<TeamBudgetUpdateMutation>(
     TeamBudgetUpdateMutationNode
   )
@@ -153,15 +156,29 @@ export function TeamBillingPage({
     useMutation<TeamBudgetRemoveMutation>(TeamBudgetRemoveMutationNode)
 
   const [profileOpen, setProfileOpen] = useState(false)
-  const [profileForm, setProfileForm] = useState({
-    legalName: "",
-    email: "",
-    addressLine1: "",
-    addressLine2: "",
-    zipcode: "",
-    city: "",
-    state: "",
-    taxIdentificationNumber: "",
+  const profileForm = useMutationForm<
+    TeamBillingProfileUpdateMutation,
+    {
+      legalName: string
+      email: string
+      addressLine1: string
+      addressLine2: string
+      zipcode: string
+      city: string
+      state: string
+      taxIdentificationNumber: string
+    }
+  >(TeamBillingProfileUpdateMutationNode, {
+    defaultValues: {
+      legalName: "",
+      email: "",
+      addressLine1: "",
+      addressLine2: "",
+      zipcode: "",
+      city: "",
+      state: "",
+      taxIdentificationNumber: "",
+    },
   })
 
   const [budgetAmount, setBudgetAmount] = useState("")
@@ -255,7 +272,7 @@ export function TeamBillingPage({
   }
 
   const openProfileDialog = () => {
-    setProfileForm({
+    profileForm.reset({
       legalName: customer?.legalName ?? "",
       email: customer?.email ?? "",
       addressLine1: customer?.addressLine1 ?? "",
@@ -762,129 +779,82 @@ export function TeamBillingPage({
       <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit billing details</DialogTitle>
-            <DialogDescription>
-              Updates the legal entity and address on your shared Lago billing
-              account.
-            </DialogDescription>
+            <DialogTitle icon={CreditCardIcon}>Billing details</DialogTitle>
           </DialogHeader>
-          <form
-            className="grid gap-3"
-            onSubmit={(e) => {
-              e.preventDefault()
-              commitProfile({
-                variables: {
-                  input: {
-                    teamId: team.id,
-                    profile: {
-                      legalName: profileForm.legalName.trim() || null,
-                      email: profileForm.email.trim() || null,
-                      addressLine1: profileForm.addressLine1.trim() || null,
-                      addressLine2: profileForm.addressLine2.trim() || null,
-                      zipcode: profileForm.zipcode.trim() || null,
-                      city: profileForm.city.trim() || null,
-                      state: profileForm.state.trim() || null,
-                      taxIdentificationNumber:
-                        profileForm.taxIdentificationNumber.trim() || null,
+          <FieldVariant value="pill">
+            <form
+              noValidate
+              className="grid gap-2"
+              onSubmit={profileForm.handleMutation(async (values, mutate) => {
+                const result = await mutate({
+                  variables: {
+                    input: {
+                      teamId: team.id,
+                      profile: {
+                        legalName: values.legalName.trim() || null,
+                        email: values.email.trim() || null,
+                        addressLine1: values.addressLine1.trim() || null,
+                        addressLine2: values.addressLine2.trim() || null,
+                        zipcode: values.zipcode.trim() || null,
+                        city: values.city.trim() || null,
+                        state: values.state.trim() || null,
+                        taxIdentificationNumber:
+                          values.taxIdentificationNumber.trim() || null,
+                      },
                     },
                   },
-                },
-                onCompleted(_r, errors) {
-                  if (errors?.length) {
-                    toast.error(
-                      errors[0]?.message ?? "Failed to update billing details"
-                    )
-                    return
-                  }
-                  setProfileOpen(false)
-                  toast.success("Billing details saved")
-                },
-                onError: (err) => { toast.error(err.message) },
-              })
-            }}
-          >
-            <Field>
-              <FieldLabel htmlFor="bp-legal">Legal name</FieldLabel>
-              <Input
-                id="bp-legal"
-                value={profileForm.legalName}
-                onChange={(e) =>
-                  setProfileForm((p) => ({ ...p, legalName: e.target.value }))
+                })
+                if (!result) return
+                setProfileOpen(false)
+              })}
+            >
+              <TextField
+                control={profileForm.control}
+                name="legalName"
+                label="Legal name"
+              />
+              <EmailField
+                control={profileForm.control}
+                name="email"
+                label="Billing email"
+              />
+              <TextField
+                control={profileForm.control}
+                name="addressLine1"
+                label="Address"
+              />
+              <TextField
+                control={profileForm.control}
+                name="zipcode"
+                label="Postal code"
+              />
+              <TextField
+                control={profileForm.control}
+                name="city"
+                label="City"
+              />
+              <TextField
+                control={profileForm.control}
+                name="taxIdentificationNumber"
+                label="VAT / Tax ID"
+              />
+              <DialogFormFooter
+                form={profileForm}
+                submit={
+                  <SubmitButton control={profileForm.control}>
+                    Save
+                  </SubmitButton>
                 }
               />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="bp-email">Billing email</FieldLabel>
-              <Input
-                id="bp-email"
-                type="email"
-                value={profileForm.email}
-                onChange={(e) =>
-                  setProfileForm((p) => ({ ...p, email: e.target.value }))
-                }
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="bp-addr1">Address line 1</FieldLabel>
-              <Input
-                id="bp-addr1"
-                value={profileForm.addressLine1}
-                onChange={(e) =>
-                  setProfileForm((p) => ({ ...p, addressLine1: e.target.value }))
-                }
-              />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field>
-                <FieldLabel htmlFor="bp-zip">Postal code</FieldLabel>
-                <Input
-                  id="bp-zip"
-                  value={profileForm.zipcode}
-                  onChange={(e) =>
-                    setProfileForm((p) => ({ ...p, zipcode: e.target.value }))
-                  }
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="bp-city">City</FieldLabel>
-                <Input
-                  id="bp-city"
-                  value={profileForm.city}
-                  onChange={(e) =>
-                    setProfileForm((p) => ({ ...p, city: e.target.value }))
-                  }
-                />
-              </Field>
-            </div>
-            <Field>
-              <FieldLabel htmlFor="bp-vat">VAT / Tax ID</FieldLabel>
-              <Input
-                id="bp-vat"
-                className="font-mono"
-                value={profileForm.taxIdentificationNumber}
-                onChange={(e) =>
-                  setProfileForm((p) => ({
-                    ...p,
-                    taxIdentificationNumber: e.target.value,
-                  }))
-                }
-              />
-            </Field>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setProfileOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" loading={savingProfile}>
-                Save details
-              </Button>
-            </DialogFooter>
-          </form>
+            </form>
+          </FieldVariant>
         </DialogContent>
       </Dialog>
+
+      <FormErrorSnackbar control={profileForm.control} />
+      <FormSuccessSnackbar control={profileForm.control}>
+        Saved billing details
+      </FormSuccessSnackbar>
     </TeamPage>
   )
 }

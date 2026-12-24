@@ -23,6 +23,7 @@ import { useLazyLoadQuery } from "react-relay"
 import {
   Sidebar,
   SidebarContent,
+  SidebarFlyout,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
@@ -37,6 +38,7 @@ import {
   SidebarSecondarySlot,
   useSidebar,
 } from "@deployyy/ui/Sidebar"
+import { cn } from "@deployyy/ui/lib/utils"
 
 import {
   ACCOUNT_AUTH_HREF,
@@ -57,6 +59,7 @@ import {
 import ShellViewerQueryNode, {
   type ShellViewerQuery,
 } from "../__generated__/ShellViewerQuery.graphql.ts"
+import { AppSwitcher } from "./AppSwitcher.tsx"
 import { ConsolePanels } from "./ConsolePanels.tsx"
 import { ConsoleTopbar } from "./ConsoleTopbar.tsx"
 import { NavigationGuard } from "./NavigationGuard.tsx"
@@ -67,10 +70,16 @@ import {
   type SecondaryNavGroup,
 } from "./SettingsSecondaryNav.tsx"
 
+const FLYOUT_LINK =
+  "flex h-[30px] items-center gap-2 rounded-popover px-2.5 text-sm font-[450] text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-hover hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-active:shadow-nav-selected"
+
 export interface PrimaryNavSubItem {
+  id?: string
   label: string
   href: string
   active?: boolean
+  /** Optional trailing action button (e.g. `...` view menu from `useSidebarViewActions`). */
+  action?: React.ReactNode
 }
 
 export interface PrimaryNavItem {
@@ -129,12 +138,15 @@ function teamSlugFromPath(pathname: string): string | undefined {
 export function AppShell({
   teamSlug,
   navItems,
+  bar,
   extraDeveloperItems,
   extraAdminItems,
   children,
 }: {
   teamSlug?: string
   navItems: readonly PrimaryNavItem[]
+  /** Optional scope chip bar rendered in the left side of the dark top bar above the page panel. */
+  bar?: React.ReactNode
   extraDeveloperItems?: SecondaryNavGroup["items"]
   extraAdminItems?: SecondaryNavGroup["items"]
   children: React.ReactNode
@@ -145,6 +157,7 @@ export function AppShell({
         <AppShellInner
           teamSlug={teamSlug}
           navItems={navItems}
+          bar={bar}
           extraDeveloperItems={extraDeveloperItems}
           extraAdminItems={extraAdminItems}
         >
@@ -158,19 +171,21 @@ export function AppShell({
 function AppShellInner({
   teamSlug: explicitTeamSlug,
   navItems,
+  bar,
   extraDeveloperItems,
   extraAdminItems,
   children,
 }: {
   teamSlug?: string
   navItems: readonly PrimaryNavItem[]
+  bar?: React.ReactNode
   extraDeveloperItems?: SecondaryNavGroup["items"]
   extraAdminItems?: SecondaryNavGroup["items"]
   children: React.ReactNode
 }) {
   const pathname = usePathname()
   const { product, homeHref } = usePlatformApp()
-  const { isMobile, setOpenMobile, setReady } = useSidebar()
+  const { isMobile, folded, setOpenMobile, setReady } = useSidebar()
   const [revealed, setRevealed] = React.useState(false)
 
   React.useEffect(() => {
@@ -403,8 +418,8 @@ function AppShellInner({
             <ProductSwitcher
               currentSlug={product.slug}
               currentName={product.name}
-              products={products}
-              activeTeamSlug={resolvedTeamSlug || undefined}
+              icon={product.icon}
+              href={backHref}
             />
             <SidebarContent
               data-testid="sidebar-nav"
@@ -413,34 +428,105 @@ function AppShellInner({
             >
               <SidebarGroup className="p-0">
                 <SidebarGroupContent>
-                  <SidebarMenu>
-                    {navItems.map((item) => {
+                  <SidebarMenu className="gap-0.5">
+                    {navItems.map((item, itemIndex) => {
+                      const hasChildren = Boolean(item.children?.length)
+                      const childActive =
+                        item.children?.some((sub) => sub.active) ?? false
                       const active =
-                        item.active ??
-                        (pathname === item.href ||
-                          pathname.startsWith(`${item.href}/`))
+                        !secondaryNode &&
+                        (item.active ??
+                          (pathname === item.href ||
+                            pathname.startsWith(`${item.href}/`)))
+                      const subOpen = !secondaryNode && (active || childActive)
+
+                      const button = (
+                        <SidebarMenuButton
+                          size="sm"
+                          isActive={active || (folded && childActive)}
+                          aria-current={active ? "page" : undefined}
+                          aria-expanded={hasChildren ? subOpen : undefined}
+                          tooltip={
+                            isMobile || (hasChildren && folded)
+                              ? undefined
+                              : item.label
+                          }
+                          render={
+                            <Link
+                              prefetch={false}
+                              href={item.href}
+                              onClick={() => setOpenMobile(false)}
+                            />
+                          }
+                        >
+                          {item.icon}
+                          <span className="min-w-0 flex-1 truncate transition-opacity duration-150 ease-emphasized motion-reduce:transition-none sidebar-folded:opacity-0">
+                            {item.label}
+                          </span>
+                        </SidebarMenuButton>
+                      )
+
                       return (
-                        <SidebarMenuItem key={item.href}>
-                          <SidebarMenuButton
-                            isActive={active}
-                            tooltip={item.label}
-                            render={
-                              <Link
-                                prefetch={false}
-                                href={item.href}
-                                onClick={() => setOpenMobile(false)}
-                              />
-                            }
-                          >
-                            {item.icon}
-                            <span data-slot="sidebar-label">{item.label}</span>
-                          </SidebarMenuButton>
-                          {item.children && item.children.length > 0 ? (
-                            <SidebarMenuSub>
-                              {item.children.map((sub) => (
-                                <SidebarMenuSubItem key={sub.href}>
+                        <SidebarMenuItem key={item.href} index={itemIndex}>
+                          {hasChildren && folded && !isMobile ? (
+                            <SidebarFlyout nativeButton={false} trigger={button}>
+                              {(close) => (
+                                <>
+                                  <Link
+                                    prefetch={false}
+                                    href={item.href}
+                                    data-active={active || undefined}
+                                    aria-current={active ? "page" : undefined}
+                                    className={FLYOUT_LINK}
+                                    onClick={() => {
+                                      setOpenMobile(false)
+                                      close()
+                                    }}
+                                  >
+                                    <span className="truncate">{item.label}</span>
+                                  </Link>
+                                  {item.children?.map((sub) => (
+                                    <Link
+                                      key={sub.id ?? sub.href}
+                                      prefetch={false}
+                                      href={sub.href}
+                                      data-active={sub.active || undefined}
+                                      aria-current={
+                                        sub.active ? "page" : undefined
+                                      }
+                                      className={cn(
+                                        FLYOUT_LINK,
+                                        "text-sidebar-muted-foreground"
+                                      )}
+                                      onClick={() => {
+                                        setOpenMobile(false)
+                                        close()
+                                      }}
+                                    >
+                                      <span className="truncate">
+                                        {sub.label}
+                                      </span>
+                                    </Link>
+                                  ))}
+                                </>
+                              )}
+                            </SidebarFlyout>
+                          ) : (
+                            button
+                          )}
+                          {hasChildren ? (
+                            <SidebarMenuSub open={subOpen}>
+                              {item.children?.map((sub, childIndex) => (
+                                <SidebarMenuSubItem
+                                  key={sub.id ?? sub.href}
+                                  index={childIndex}
+                                >
                                   <SidebarMenuSubButton
                                     isActive={sub.active}
+                                    aria-current={
+                                      sub.active ? "page" : undefined
+                                    }
+                                    className={sub.action ? "pr-8" : undefined}
                                     render={
                                       <Link
                                         prefetch={false}
@@ -449,8 +535,11 @@ function AppShellInner({
                                       />
                                     }
                                   >
-                                    <span>{sub.label}</span>
+                                    <span className="truncate">
+                                      {sub.label}
+                                    </span>
                                   </SidebarMenuSubButton>
+                                  {sub.action}
                                 </SidebarMenuSubItem>
                               ))}
                             </SidebarMenuSub>
@@ -538,7 +627,21 @@ function AppShellInner({
         {secondaryNode}
       </SidebarSecondarySlot>
 
-      <ConsolePanels header={<ConsoleTopbar />}>{children}</ConsolePanels>
+      <ConsolePanels
+        bar={bar}
+        barEnd={
+          <AppSwitcher
+            currentSlug={product.slug}
+            currentName={product.name}
+            currentIcon={product.icon}
+            products={products}
+            activeTeamSlug={resolvedTeamSlug || undefined}
+          />
+        }
+        header={<ConsoleTopbar />}
+      >
+        {children}
+      </ConsolePanels>
     </>
   )
 }

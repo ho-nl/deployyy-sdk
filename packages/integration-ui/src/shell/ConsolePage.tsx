@@ -24,6 +24,7 @@ import { PageHeader } from "./ConsoleTopbar.tsx"
 
 export function ConsolePage({
   title,
+  icon,
   backHref,
   parentCrumb,
   actions,
@@ -33,8 +34,9 @@ export function ConsolePage({
   children,
 }: {
   title: ReactNode
+  icon?: ReactNode
   backHref?: string
-  parentCrumb?: { href: string; label: string }
+  parentCrumb?: { href: string; label: string; icon?: ReactNode }
   actions?: ReactNode
   saveBar?: ReactNode
   filters?: ReactNode
@@ -46,6 +48,7 @@ export function ConsolePage({
       <Suspense>
         <PageHeader
           title={title}
+          icon={icon}
           backHref={backHref}
           parentCrumb={parentCrumb}
           actions={actions}

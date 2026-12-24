@@ -183,12 +183,12 @@ export function AdminBillingPage() {
               <Link
                 prefetch={false}
                 href={teamBillingHref(original.customer.team.slug)}
-                className="block truncate font-medium text-foreground hover:underline"
+                className="block truncate text-foreground hover:underline"
               >
                 {original.teamName}
               </Link>
             ) : (
-              <span className="block truncate font-medium">
+              <span className="block truncate">
                 {original.teamName}
               </span>
             )}
@@ -218,7 +218,7 @@ export function AdminBillingPage() {
         meta: { numeric: true },
         cell: ({ row: { original } }) =>
           original.openCount > 0 ? (
-            <span className="font-mono text-xs font-medium">
+            <span className="font-mono text-xs">
               {money(original.dueCents, original.customer.currency)}
             </span>
           ) : (

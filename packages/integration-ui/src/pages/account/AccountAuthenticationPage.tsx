@@ -16,6 +16,7 @@ import { useEffect, useState } from "react"
 import { useLazyLoadQuery, useMutation } from "react-relay"
 import { renderSVG } from "uqr"
 
+import { useMutationForm } from "@deployyy/relay/form"
 import { Alert, AlertDescription, AlertTitle } from "@deployyy/ui/Alert"
 import { Badge } from "@deployyy/ui/Badge"
 import { Button } from "@deployyy/ui/Button"
@@ -23,13 +24,20 @@ import { CopyButton } from "@deployyy/ui/CopyButton"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
+  DialogFormFooter,
   DialogHeader,
   DialogTitle,
 } from "@deployyy/ui/Dialog"
 import { EmptyState } from "@deployyy/ui/EmptyState"
 import { Field, FieldLabel } from "@deployyy/ui/Field"
+import { FieldVariant } from "@deployyy/ui/form/fieldVariant"
+import {
+  FormErrorSnackbar,
+  FormSuccessSnackbar,
+  SubmitButton,
+} from "@deployyy/ui/form/formStatus"
+import { TextField } from "@deployyy/ui/form/textFields"
 import { Input } from "@deployyy/ui/Input"
 import { SettingsCard } from "@deployyy/ui/SettingsCard"
 import { Switch } from "@deployyy/ui/Switch"
@@ -128,8 +136,10 @@ export function AccountAuthenticationPage() {
   const [commitTotpStart, startingTotp] = useMutation<AccountTotpStartMutation>(
     AccountTotpStartMutationNode
   )
-  const [commitTotpVerify, verifyingTotp] =
-    useMutation<AccountTotpVerifyMutation>(AccountTotpVerifyMutationNode)
+  const totpForm = useMutationForm<AccountTotpVerifyMutation, { code: string }>(
+    AccountTotpVerifyMutationNode,
+    { defaultValues: { code: "" } }
+  )
   const [commitTotpRemove, removingTotp] =
     useMutation<AccountTotpRemoveMutation>(AccountTotpRemoveMutationNode)
   const [commitOtpAdd, addingOtp] = useMutation<AccountOtpEmailAddMutation>(
@@ -734,20 +744,19 @@ export function AccountAuthenticationPage() {
       <Dialog open={passkeyDialogOpen} onOpenChange={setPasskeyDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add a passkey</DialogTitle>
-            <DialogDescription>
-              Give this passkey a name so you can recognize it later.
-            </DialogDescription>
+            <DialogTitle icon={FingerprintIcon}>Add a passkey</DialogTitle>
           </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="pk-name">Passkey name</FieldLabel>
-            <Input
-              id="pk-name"
-              placeholder="MacBook Pro Touch ID"
-              value={passkeyName}
-              onChange={(e) => setPasskeyName(e.target.value)}
-            />
-          </Field>
+          <FieldVariant value="pill">
+            <Field>
+              <FieldLabel htmlFor="pk-name">Passkey name</FieldLabel>
+              <Input
+                id="pk-name"
+                placeholder="MacBook Pro Touch ID"
+                value={passkeyName}
+                onChange={(e) => setPasskeyName(e.target.value)}
+              />
+            </Field>
+          </FieldVariant>
           <DialogFooter>
             <Button
               variant="outline"
@@ -768,69 +777,77 @@ export function AccountAuthenticationPage() {
 
       <Dialog
         open={Boolean(totpSetup)}
-        onOpenChange={(open) => !open && setTotpSetup(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setTotpSetup(null)
+            totpForm.reset({ code: "" })
+          }
+        }}
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Set up authenticator app</DialogTitle>
-            <DialogDescription>
-              Scan this QR code with your authenticator app, then enter the
-              6-digit verification code.
-            </DialogDescription>
+            <DialogTitle icon={ShieldCheckIcon}>
+              Set up authenticator app
+            </DialogTitle>
           </DialogHeader>
           {totpSetup ? (
-            <div className="grid gap-4">
-              <div
-                className="mx-auto w-44 rounded-element bg-white p-3"
-                dangerouslySetInnerHTML={{
-                  __html: renderSVG(totpSetup.uri),
-                }}
-              />
-              <div className="flex items-center justify-between gap-2 rounded-element border border-border bg-muted/50 px-3 py-2 font-mono text-xs">
-                <span className="truncate">{totpSetup.secret}</span>
-                <CopyButton text={totpSetup.secret} label="TOTP secret" />
-              </div>
-              <Field>
-                <FieldLabel htmlFor="totp-code">6-digit code</FieldLabel>
-                <Input
-                  id="totp-code"
-                  inputMode="numeric"
-                  placeholder="123456"
-                  value={totpCode}
-                  onChange={(e) => setTotpCode(e.target.value)}
+            <FieldVariant value="pill">
+              <form
+                noValidate
+                className="grid gap-3"
+                onSubmit={totpForm.handleMutation(async ({ code }, mutate) => {
+                  const result = await mutate({
+                    variables: { input: { code: code.trim() } },
+                  })
+                  if (!result) return
+                  setTotpSetup(null)
+                  totpForm.reset({ code: "" })
+                  setFetchKey((k) => k + 1)
+                })}
+              >
+                <div
+                  className="mx-auto w-44 rounded-element bg-white p-3"
+                  dangerouslySetInnerHTML={{
+                    __html: renderSVG(totpSetup.uri),
+                  }}
                 />
-              </Field>
-            </div>
+                <div className="flex items-center justify-between gap-2 rounded-element border border-border bg-muted/50 px-3 py-2 font-mono text-xs">
+                  <span className="truncate">{totpSetup.secret}</span>
+                  <CopyButton text={totpSetup.secret} label="TOTP secret" />
+                </div>
+                <TextField
+                  control={totpForm.control}
+                  name="code"
+                  label="6-digit code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="123456"
+                  required
+                  rules={{
+                    validate: (value) =>
+                      String(value).trim().length >= 6 ||
+                      "Enter the 6-digit code",
+                  }}
+                />
+                <DialogFormFooter
+                  form={totpForm}
+                  submit={
+                    <SubmitButton control={totpForm.control}>
+                      <ShieldCheckIcon data-icon="inline-start" />
+                      Verify & enable
+                    </SubmitButton>
+                  }
+                />
+              </form>
+            </FieldVariant>
           ) : null}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setTotpSetup(null)}>
-              Cancel
-            </Button>
-            <Button
-              loading={verifyingTotp}
-              disabled={totpCode.trim().length < 6}
-              onClick={() =>
-                commitTotpVerify({
-                  variables: { input: { code: totpCode.trim() } },
-                  onCompleted(_r, errors) {
-                    if (errors?.length) {
-                      toast.error(errors[0]?.message ?? "Invalid TOTP code")
-                      return
-                    }
-                    setTotpSetup(null)
-                    toast.success("Authenticator app enabled")
-                    setFetchKey((k) => k + 1)
-                  },
-                  onError: (e) => { toast.error(e.message) },
-                })
-              }
-            >
-              <ShieldCheckIcon data-icon="inline-start" />
-              Verify & enable
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <FormErrorSnackbar control={totpForm.control} />
+      <FormSuccessSnackbar control={totpForm.control}>
+        Authenticator app enabled
+      </FormSuccessSnackbar>
     </AccountPage>
   )
 }

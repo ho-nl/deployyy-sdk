@@ -107,10 +107,12 @@ export function useActiveHeaderSlots() {
  */
 export function ConsolePanels({
   bar,
+  barEnd,
   header,
   children,
 }: {
   bar?: ReactNode
+  barEnd?: ReactNode
   header: ReactNode
   children: ReactNode
 }) {
@@ -139,10 +141,13 @@ export function ConsolePanels({
         <div className="group/console flex h-dvh min-w-0 flex-1 flex-col gap-0 p-1 pt-0 max-md:p-0 md:pl-0">
           <div
             data-testid="console-bar"
-            className="relative z-40 flex h-1 shrink-0 items-center has-[[data-sonner-toast]]:h-12 has-[[data-testid=scope-chip]]:h-12 max-md:px-2"
+            className="relative z-40 flex h-12 shrink-0 items-center justify-between gap-2 px-1 max-md:px-2"
           >
-            {bar}
+            <div className="flex min-w-0 flex-1 items-center gap-2">{bar}</div>
             <GlobalMessagesToaster />
+            {barEnd ? (
+              <div className="flex shrink-0 items-center gap-1">{barEnd}</div>
+            ) : null}
           </div>
           <div
             ref={area}
