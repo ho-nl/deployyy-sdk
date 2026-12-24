@@ -726,9 +726,24 @@ export function ComponentsShowcasePage({
                     <span className="flex items-center gap-1.5">
                       <StatusDot tone="critical" /> Failed
                     </span>
-                    <StatusPill tone="info">Building</StatusPill>
-                    <StatusPill tone="success">Live</StatusPill>
-                    <StatusPill tone="neutral">Stopped</StatusPill>
+                    <span className="flex items-center gap-1.5">
+                      <StatusPill tone="info" aria-label="Building">
+                        <LoaderCircleIcon />
+                      </StatusPill>
+                      Building
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <StatusPill tone="success" aria-label="Live">
+                        <SparklesIcon />
+                      </StatusPill>
+                      Live
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <StatusPill tone="neutral" aria-label="Stopped">
+                        <BoxesIcon />
+                      </StatusPill>
+                      Stopped
+                    </span>
                   </div>
                 </div>
               </Part>

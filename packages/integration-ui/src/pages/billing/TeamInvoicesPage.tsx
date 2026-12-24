@@ -142,7 +142,9 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
         meta: { numeric: true },
         cell: ({ row: { original } }) => (
           <div className="flex items-center justify-end gap-1.5">
-            {Number(original.totalDueAmountCents) > 0 && canManage ? (
+            {original.paymentStatus !== "succeeded" &&
+            Number(original.totalDueAmountCents) > 0 &&
+            canManage ? (
               <Button
                 size="xs"
                 loading={paying}
@@ -256,7 +258,8 @@ export function TeamInvoiceDetailPage({
       parentCrumb={{ href: teamInvoicesHref(team.slug), label: "Invoices" }}
       actions={
         <div className="flex items-center gap-2">
-          {Number(invoice.totalDueAmountCents) > 0 &&
+          {invoice.paymentStatus !== "succeeded" &&
+          Number(invoice.totalDueAmountCents) > 0 &&
           team.actions.billingManage.allowed ? (
             <Button
               size="sm"

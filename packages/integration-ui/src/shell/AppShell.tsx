@@ -85,16 +85,20 @@ type SecondaryKind = "settings" | "developers" | "admin" | null
 
 function secondaryKindFor(pathname: string): SecondaryKind {
   if (
+    pathname === "/~/teams" ||
+    pathname.startsWith("/~/teams/") ||
+    pathname === "/~/billing" ||
+    pathname.startsWith("/~/billing/")
+  ) {
+    return "admin"
+  }
+  if (
     pathname.includes("/~/settings") ||
     pathname.includes("/~/team") ||
     pathname.includes("/~/audit") ||
     pathname.includes("/~/billing") ||
     pathname.startsWith("/~/account")
   ) {
-    // Distinguish /~/billing (admin) vs /[team]/~/billing (team settings)
-    if (pathname === "/~/billing" || pathname.startsWith("/~/billing/")) {
-      return "admin"
-    }
     return "settings"
   }
   if (
@@ -102,9 +106,6 @@ function secondaryKindFor(pathname: string): SecondaryKind {
     pathname.startsWith("/debug")
   ) {
     return "developers"
-  }
-  if (pathname === "/~/teams" || pathname.startsWith("/~/teams/")) {
-    return "admin"
   }
   return null
 }

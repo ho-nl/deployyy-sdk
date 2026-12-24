@@ -67,7 +67,11 @@ export function AdminBillingPage({
               </Link>
             ) : (
               <span className="font-medium">
-                {original.legalName || original.name || original.externalId}
+                {(
+                  original.legalName ||
+                  original.name ||
+                  original.externalId
+                ).replace(/^gid:\/\/deployyy\/Team\//, "")}
               </span>
             )}
             {original.email ? (
@@ -109,7 +113,10 @@ export function AdminBillingPage({
         meta: { numeric: true },
         cell: ({ row: { original } }) => {
           const due = (original.invoices ?? []).reduce(
-            (sum, inv) => sum + Number(inv.totalDueAmountCents || 0),
+            (sum, inv) =>
+              inv.paymentStatus === "succeeded"
+                ? sum
+                : sum + Number(inv.totalDueAmountCents || 0),
             0
           )
           return (

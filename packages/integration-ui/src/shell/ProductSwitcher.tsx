@@ -56,9 +56,9 @@ export function ProductSwitcher({
   return (
     <div
       data-testid="topbar-brand-cell"
-      className="flex h-12 shrink-0 items-center justify-between gap-2 overflow-hidden px-3"
+      className="flex h-12 shrink-0 items-center justify-between gap-1 overflow-hidden px-2.5"
     >
-      <div className="group/brand relative flex min-w-0 items-center gap-1.5">
+      <div className="group/brand relative flex min-w-0 items-center gap-1">
         <div className="relative flex size-9 shrink-0 items-center justify-center">
           <Link
             prefetch={false}
@@ -79,7 +79,7 @@ export function ProductSwitcher({
         <DropdownMenu>
           <DropdownMenuTrigger
             data-testid="topbar-wordmark"
-            className="flex min-w-0 items-center gap-1 rounded-popover px-1.5 py-1 text-heading font-semibold tracking-tight text-sidebar-accent-foreground transition-[opacity,visibility,background-color] duration-200 ease-emphasized hover:bg-sidebar-hover motion-reduce:transition-none sidebar-folded:pointer-events-none sidebar-folded:invisible sidebar-folded:opacity-0"
+            className="flex min-w-0 items-center gap-1 rounded-popover px-1 py-1 text-sm font-semibold tracking-tight text-sidebar-accent-foreground transition-[opacity,visibility,background-color] duration-200 ease-emphasized hover:bg-sidebar-hover motion-reduce:transition-none sidebar-folded:pointer-events-none sidebar-folded:invisible sidebar-folded:opacity-0"
           >
             <span className="truncate">{currentName}</span>
             <ChevronsUpDownIcon className="size-3.5 shrink-0 text-sidebar-muted-foreground" />

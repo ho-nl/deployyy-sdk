@@ -97,7 +97,7 @@ function ShellShowcaseInner({ backHref }: { backHref: string }) {
               className="flex min-w-0 items-center gap-1.5 rounded-popover px-1.5 py-1 text-sm font-semibold tracking-tight text-sidebar-accent-foreground hover:bg-sidebar-hover sidebar-folded:pointer-events-none sidebar-folded:invisible sidebar-folded:opacity-0"
             >
               <ArrowLeftIcon className="size-3.5 shrink-0 text-sidebar-muted-foreground" />
-              <span className="truncate">Shell preview</span>
+              <span className="truncate">Shell</span>
             </Link>
           </div>
           <SidebarTrigger
