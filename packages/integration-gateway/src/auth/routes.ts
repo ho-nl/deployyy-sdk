@@ -190,6 +190,9 @@ export function createCallbackHandler(options: CallbackHandlerOptions = {}) {
       jar.get(TRANSACTION_COOKIE)?.value
     )
     if (!transaction) {
+      console.warn(
+        `[deployyy/auth] Callback missing/unopenable transaction cookie (hadCookie=${Boolean(jar.get(TRANSACTION_COOKIE)?.value)}, hadSession=${Boolean(jar.get(SESSION_COOKIE)?.value)})`
+      )
       return restart(origin, Boolean(await getSession()))
     }
 
@@ -210,6 +213,9 @@ export function createCallbackHandler(options: CallbackHandlerOptions = {}) {
       }
 
       const sealed = await sealSession(session)
+      console.info(
+        `[deployyy/auth] Callback sealed session sub=${session.sub} orgs=${session.organizations.length} cookieBytes=${Buffer.byteLength(`${SESSION_COOKIE}=${sealed}`, "utf8")} accessLen=${session.accessToken?.length ?? 0} refreshLen=${session.refreshToken?.length ?? 0}`
+      )
 
       if (options.onSignedIn) {
         await options
@@ -292,9 +298,12 @@ function isStale(error: unknown): boolean {
   if (error instanceof client.ResponseBodyError) {
     return error.error === "invalid_grant"
   }
+  if (!(error instanceof Error)) return false
+  if (/unexpected "state" response parameter/.test(error.message)) return true
+  const cause = (error as { cause?: unknown }).cause
   return (
-    error instanceof Error &&
-    /unexpected "state" response parameter/.test(error.message)
+    cause instanceof Error &&
+    /unexpected "state" response parameter/.test(cause.message)
   )
 }
 

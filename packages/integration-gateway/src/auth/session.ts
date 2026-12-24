@@ -5,7 +5,6 @@ import { cache } from "react"
 
 import { activate, type SessionOrganization } from "./activeOrg.ts"
 import { open, seal } from "./jwe.ts"
-import { appDomain } from "./origins.ts"
 import { decodeSession, sealWithinBudget } from "./sealed.ts"
 import {
   readSessionFromCookieHeader,
@@ -62,7 +61,9 @@ export function expireDomainSession<T extends Response>(
   response: T,
   origin: string
 ): T {
-  const domain = appDomain()
+  // Only expire legacy cross-subdomain cookies when CONSOLE_DOMAIN is explicitly configured.
+  const domain = process.env.CONSOLE_DOMAIN?.trim()
+  if (!domain) return response
   const host = URL.parse(origin)?.hostname
   if (host === domain || host?.endsWith(`.${domain}`)) {
     response.headers.append(
