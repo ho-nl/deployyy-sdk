@@ -45,6 +45,7 @@
     "openid-client": "^6.8.6",
     "react-hook-form": "^7.91.0",
     "react-relay": "21.0.1",
+    "recharts": "3.8.0",
     "relay-runtime": "21.0.1",
     "uqr": "0.1.2",
     "zod": "^4.6.7"

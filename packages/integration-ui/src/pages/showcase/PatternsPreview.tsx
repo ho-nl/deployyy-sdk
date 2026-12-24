@@ -85,7 +85,9 @@ import { toast } from "@deployyy/ui/lib/toast"
 import { DetailLayout } from "../../shell/DetailLayout.tsx"
 import { LocationPart, LocationPath } from "../../shell/LocationPath.tsx"
 import { Drawer, DrawerBody, DrawerHeader } from "../../shell/Drawer.tsx"
+import { MailInboxPattern } from "./MailInboxPattern.tsx"
 import { Part } from "./Part.tsx"
+import { UsageGraphsPattern } from "./UsageGraphsPattern.tsx"
 
 const REGION_OPTIONS = [
   { value: "eu-west", label: "Amsterdam (eu-west)" },
@@ -323,6 +325,8 @@ export function PatternsPreview() {
         sourceId={selectedSourceId}
       />
       <DirectorySelectorPattern />
+      <UsageGraphsPattern />
+      <MailInboxPattern />
       <DetailEditorPattern />
       <OverlayAndUndoPattern />
     </div>

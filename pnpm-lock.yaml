@@ -131,6 +131,9 @@ importers:
       react-relay:
         specifier: 21.0.1
         version: 21.0.1(patch_hash=222c84591d2ad50a3536ed6a63d3df0ad888db0f282fc8fd8f69e8ca58461992)(react@19.2.4)
+      recharts:
+        specifier: 3.8.0
+        version: 3.8.0(@types/react@19.3.4)(react-dom@19.2.4(react@19.2.4))(react-is@19.3.1)(react@19.2.4)(redux@5.0.1)
       relay-runtime:
         specifier: 21.0.1
         version: 21.0.1
