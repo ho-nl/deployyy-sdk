@@ -199,7 +199,7 @@ function DialogContent({
       >
         <ScrollArea
           className="min-h-0"
-          viewportClassName="grid grid-cols-[minmax(0,1fr)] content-start gap-1 [&:not(:has(>[data-slot=dialog-footer],>form>[data-slot=dialog-footer]))]:pb-4 [&>:not([data-slot^=dialog-],form)]:px-5 [&>:not([data-slot^=dialog-],form)]:py-1 [&>form>:not([data-slot^=dialog-],[data-slot=alert])]:px-5 [&>form>[data-slot=alert]]:mx-5 [&>form>[data-slot=alert]]:w-auto"
+          contentClassName="grid grid-cols-[minmax(0,1fr)] content-start gap-1 [&:not(:has(>[data-slot=dialog-footer],>form>[data-slot=dialog-footer]))]:pb-4 [&>:not([data-slot^=dialog-],form)]:px-5 [&>:not([data-slot^=dialog-],form)]:py-1 [&>form>:not([data-slot^=dialog-],[data-slot=alert])]:px-5 [&>form>[data-slot=alert]]:mx-5 [&>form>[data-slot=alert]]:w-auto"
         >
           {children}
         </ScrollArea>

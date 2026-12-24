@@ -529,9 +529,8 @@ function OverlayAndUndoPattern() {
               <span className="truncate">Core Platform</span>
               <Badge variant="secondary">3 items</Badge>
             </span>
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-2">
               <Button
-                size="xs"
                 variant="outline"
                 tone="critical"
                 onClick={() => setConfirmOpen(true)}
@@ -540,7 +539,6 @@ function OverlayAndUndoPattern() {
                 Delete
               </Button>
               <Button
-                size="xs"
                 onClick={() => {
                   setDrawerOpen(false)
                   toast.success("Saved Core Platform")

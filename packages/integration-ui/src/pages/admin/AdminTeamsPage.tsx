@@ -176,7 +176,7 @@ export function AdminTeamsPage({
           <div className="flex justify-end gap-1.5">
             {original.suspension && original.actions.resume.allowed ? (
               <Button
-                size="xs"
+                size="sm"
                 variant="outline"
                 loading={resuming}
                 onClick={() =>
@@ -199,7 +199,7 @@ export function AdminTeamsPage({
               </Button>
             ) : !original.suspension && original.actions.suspend.allowed ? (
               <Button
-                size="xs"
+                size="sm"
                 variant="outline"
                 loading={suspending}
                 onClick={() =>

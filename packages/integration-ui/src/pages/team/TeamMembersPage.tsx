@@ -372,7 +372,7 @@ function MemberConnectionTable({
             return (
               <div className="flex items-center justify-end gap-1.5">
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="default"
                   disabled={!original.actions.accessApprove?.allowed}
                   onClick={() =>
@@ -396,7 +396,7 @@ function MemberConnectionTable({
                   Approve
                 </Button>
                 <Button
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   disabled={!original.actions.accessDecline?.allowed}
                   onClick={() =>

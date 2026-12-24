@@ -146,7 +146,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
             Number(original.totalDueAmountCents) > 0 &&
             canManage ? (
               <Button
-                size="xs"
+                size="sm"
                 loading={paying}
                 onClick={() =>
                   commitPay({
@@ -180,7 +180,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
             ) : null}
             {original.fileUrl ? (
               <ButtonLink
-                size="xs"
+                size="sm"
                 variant="outline"
                 render={
                   <a href={original.fileUrl} target="_blank" rel="noreferrer" />

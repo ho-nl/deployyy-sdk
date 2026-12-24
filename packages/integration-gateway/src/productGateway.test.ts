@@ -63,6 +63,19 @@ test("createProductGateway stitches Platform + Product subgraphs with auth and X
 
     if (url === "https://platform.test/api/graphql") {
       seenPlatformHeaders.push(headers)
+      if (body.query.includes("node(")) {
+        return Response.json({
+          data: {
+            node: {
+              __typename: "Team",
+              id: "gid://deployyy/Team/org_123",
+              orgId: "org_123",
+              slug: "acme",
+              name: "Acme Corp",
+            },
+          },
+        })
+      }
       return Response.json({
         data: {
           team: {
@@ -200,6 +213,31 @@ test("createProductGateway stitches Platform + Product subgraphs with auth and X
   assert.deepEqual(nodeJson.data.node, {
     id: "gid://demo/Item/item_1",
     title: "Widget Alpha",
+  })
+
+  // Verify Relay @refetchable / usePaginationFragment on Team (`node(id: "gid://deployyy/Team/...")`)
+  // merges Platform Team with Product _team fields cleanly without errors.
+  const teamNodeRes = await gateway.fetch(
+    new Request("https://demo.deployyy.com/api/graphql", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: `${SESSION_COOKIE}=${sealed}`,
+      },
+      body: JSON.stringify({
+        query: `query { node(id: "gid://deployyy/Team/org_123") { ... on Team { id items { id title } } } }`,
+      }),
+    })
+  )
+  assert.equal(teamNodeRes.status, 200)
+  const teamNodeJson = (await teamNodeRes.json()) as {
+    errors?: unknown[]
+    data?: { node?: { id: string; items?: Array<{ id: string; title: string }> } }
+  }
+  assert.equal(teamNodeJson.errors, undefined)
+  assert.deepEqual(teamNodeJson.data?.node, {
+    id: "gid://deployyy/Team/org_123",
+    items: [{ id: "gid://demo/Item/item_1", title: "Widget Alpha" }],
   })
 })
 

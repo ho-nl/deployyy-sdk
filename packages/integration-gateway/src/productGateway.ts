@@ -479,43 +479,33 @@ export function createProductGateway(
 
   const rawStitchedSchema = stitchSchemas<ProductGatewayContext>({
     subschemas,
-    ...(productSub && productHasNode
-      ? {
-          resolvers: {
-            Query: {
-              node: {
-                resolve(_parent, args: { id: string }, context, info) {
-                  const id = String(args.id ?? "")
-                  const isPlatformNode = id.startsWith("gid://deployyy/")
-                  if (!isPlatformNode) {
-                    return delegateToSchema({
-                      schema: productSub,
-                      operation: OperationTypeNode.QUERY,
-                      fieldName: productNodeField,
-                      args: { id },
-                      context,
-                      info,
-                    })
-                  }
-                  return delegateToSchema({
-                    schema: platformSubschema,
-                    operation: OperationTypeNode.QUERY,
-                    fieldName: "node",
-                    args: { id },
-                    context,
-                    info,
-                  })
-                },
-              },
-            },
-          },
-        }
-      : {}),
   })
 
   const stitchedSchema = mapSchema(rawStitchedSchema, {
-    [MapperKind.QUERY_ROOT_FIELD]: (fieldConfig, fieldName) =>
-      fieldName.startsWith("_") ? null : fieldConfig,
+    [MapperKind.QUERY_ROOT_FIELD]: (fieldConfig, fieldName) => {
+      if (fieldName.startsWith("_")) return null
+      if (fieldName === "node" && productSub && productHasNode) {
+        const defaultResolve = fieldConfig.resolve
+        return {
+          ...fieldConfig,
+          resolve(parent, args: { id: string }, context, info) {
+            const id = String(args.id ?? "")
+            if (!id.startsWith("gid://deployyy/")) {
+              return delegateToSchema({
+                schema: productSub,
+                operation: OperationTypeNode.QUERY,
+                fieldName: productNodeField,
+                args: { id },
+                context,
+                info,
+              })
+            }
+            return defaultResolve?.(parent, args, context, info)
+          },
+        }
+      }
+      return fieldConfig
+    },
   })
 
   const yoga = createYoga<Record<string, unknown>, ProductGatewayContext>({

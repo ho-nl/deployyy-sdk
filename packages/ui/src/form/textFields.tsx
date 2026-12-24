@@ -412,10 +412,11 @@ export function TextareaField<
     id,
     field,
     fieldState,
-    rest: { pill, mono, nullable, ...textarea },
+    rest: { pill: pillProp, mono, nullable, ...textarea },
     layout,
     clear,
   } = useFormField<T, N, typeof props>(props)
+  const pill = pillProp ?? useContext(FieldVariant) === "pill"
   return (
     <FormFieldLayout layout={{ ...layout, clear: pill ? clear : undefined }}>
       {pill ? (
