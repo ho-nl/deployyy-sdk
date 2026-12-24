@@ -4,6 +4,10 @@ import { useContext, useEffect, useState, type ReactNode } from "react"
 import { useForm } from "react-hook-form"
 import { BoxIcon, GlobeIcon, ServerIcon } from "lucide-react"
 
+import {
+  DirectoryPickerField,
+  type DirectoryNode,
+} from "@deployyy/ui/DirectoryPicker"
 import { MarkdownInline } from "@deployyy/ui/MarkdownInline"
 import { SettingsCard } from "@deployyy/ui/SettingsCard"
 import {
@@ -52,6 +56,20 @@ const OPTIONS = [
   { value: "worker", label: "Worker" },
 ]
 
+const DIRECTORIES: readonly DirectoryNode[] = [
+  {
+    path: "",
+    name: "/",
+    children: [
+      {
+        path: "apps",
+        children: [{ path: "apps/web" }, { path: "apps/api" }],
+      },
+      { path: "packages", children: [{ path: "packages/ui" }] },
+    ],
+  },
+]
+
 const VALUES = {
   textEmpty: "",
   text: "worker-cron",
@@ -82,6 +100,8 @@ const VALUES = {
   overrideUnknown: null,
   select: "api",
   selectFree: null,
+  directory: "apps/web",
+  directoryRoot: "",
   tags: ["web"],
   tagsEmpty: [],
   password: "",
@@ -444,6 +464,23 @@ export function InputVariantsPreview() {
               placeholder="All"
               disabled
               options={OPTIONS}
+            />
+          </Kind>
+          <Kind title="Directory">
+            <DirectoryPickerField
+              control={c}
+              name="directoryRoot"
+              label="Root"
+              nodes={DIRECTORIES}
+            />
+            <DirectoryPickerField
+              control={c}
+              name="directory"
+              label="Chosen"
+              nodes={DIRECTORIES}
+              chosenEnd={
+                <span className="text-muted-foreground">Next.js 16</span>
+              }
             />
           </Kind>
           <Kind title="Password">
