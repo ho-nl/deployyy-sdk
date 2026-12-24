@@ -75,6 +75,10 @@ export {
   type SidebarViewActionTarget,
 } from "./shell/useSidebarViewActions.tsx"
 export { useTableViews, type SavedTableView } from "./hooks/useTableViews.ts"
+export {
+  useResolvedTableView,
+  useSidebarTableViews,
+} from "./hooks/useSidebarTableViews.ts"
 export { useSearchParamsSet } from "./hooks/useSearchParamsSet.ts"
 export { TeamSettingsPage } from "./pages/settings/index.ts"
 export { TeamMembersPage } from "./pages/team/index.ts"
