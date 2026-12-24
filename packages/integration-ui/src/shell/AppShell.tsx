@@ -510,6 +510,7 @@ function AppShellInner({
                 teams={teams}
                 unreadNotifications={viewer?.notificationCounts?.unread ?? 0}
                 canCreateTeam={viewer?.teamCreation?.allowed ?? true}
+                admin={isSuperAdmin}
               />
             </SidebarFooter>
           </>

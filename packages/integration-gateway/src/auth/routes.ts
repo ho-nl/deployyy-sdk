@@ -230,7 +230,7 @@ export function createCallbackHandler(options: CallbackHandlerOptions = {}) {
             gwUrl,
             session.accessToken,
             origin,
-            "mutation EnsurePersonalTeam { viewerPersonalTeamCreate { id } }"
+            "mutation EnsurePersonalTeam { viewerPersonalTeamCreate { team { id } } }"
           ).catch((error: unknown) =>
             console.error("[deployyy/auth] Personal team creation failed", error)
           )
@@ -494,11 +494,18 @@ export function createAuthProxy(options: AuthProxyOptions = {}) {
         : NextResponse.next({ request: { headers } })
     }
 
-    const value = request.cookies.get(SESSION_COOKIE)?.value
-    if (!value) return next()
+    const cookies = request.cookies.getAll(SESSION_COOKIE)
+    if (cookies.length === 0) return next()
 
-    const payload = await open(value)
-    const session = payload ? decodeSession(payload) : null
+    let session: SessionPayload | null = null
+    for (let i = cookies.length - 1; i >= 0; i -= 1) {
+      const payload = await open(cookies[i]?.value)
+      const decoded = payload ? decodeSession(payload) : null
+      if (decoded) {
+        session = decoded
+        break
+      }
+    }
     const now = Math.floor(Date.now() / 1000)
     if (!session || !renewalDue(session, now, request.nextUrl.pathname)) {
       return next()

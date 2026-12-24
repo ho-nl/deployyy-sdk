@@ -23,7 +23,7 @@ export interface SecondaryNavGroup {
 /**
  * Exact Console secondary sidebar beside the condensed icon rail:
  * 3D rotateX flip-back button, live search filter, grouped sections with
- * `data-secondary-stagger` item entrance, and optional footer slot.
+ * staggered item entrance (`--nav-index`) and a sticky footer slot.
  */
 export function SettingsSecondaryNav({
   title = "Settings",
@@ -134,50 +134,53 @@ export function SettingsSecondaryNav({
             return (
               <section
                 key={group.heading}
+                aria-label={group.heading}
                 className="flex flex-col gap-0.5"
-                data-secondary-stagger=""
-                style={
-                  {
-                    "--secondary-stagger-index": headingIndex,
-                  } as React.CSSProperties
-                }
               >
-                <div className="px-2 pt-1 pb-1">
-                  <div className="truncate text-sm font-medium text-sidebar-accent-foreground">
+                <div
+                  data-secondary-stagger=""
+                  style={
+                    { "--nav-index": String(headingIndex) } as React.CSSProperties
+                  }
+                  className="flex flex-col px-2.5 pt-1 pb-1.5"
+                >
+                  <span className="truncate text-xs font-medium text-sidebar-accent-foreground">
                     {group.heading}
-                  </div>
+                  </span>
                   {group.subheading ? (
-                    <div className="truncate text-xs text-sidebar-muted-foreground">
+                    <span className="truncate text-[11px] text-sidebar-muted-foreground">
                       {group.subheading}
-                    </div>
+                    </span>
                   ) : null}
                 </div>
                 <ul className="flex flex-col gap-0.5">
                   {group.items.map((item) => {
                     const active = item.href === activeHref
-                    const rowIndex = itemIndex++
+                    const staggerIndex = itemIndex++
                     return (
                       <li
                         key={item.href}
                         data-secondary-stagger=""
                         style={
                           {
-                            "--secondary-stagger-index": rowIndex,
+                            "--nav-index": String(staggerIndex),
                           } as React.CSSProperties
                         }
                       >
                         <Link
                           prefetch={false}
                           href={item.href}
+                          data-active={active || undefined}
+                          aria-current={active ? "page" : undefined}
                           onClick={() => {
                             onNavigate?.()
                             setOpenMobile(false)
                           }}
-                          data-active={active || undefined}
                           className={cn(
-                            "flex h-8 items-center gap-2.5 rounded-element px-2 text-sm font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-hover hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-sidebar-ring [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-muted-foreground",
-                            active &&
-                              "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] [&>svg]:text-sidebar-accent-foreground"
+                            "flex h-[30px] items-center gap-2.5 rounded-popover px-2.5 text-sm font-[450] text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-hover hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-sidebar-ring focus-visible:outline-solid data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-active:shadow-nav-selected [&>svg]:size-4 [&>svg]:shrink-0",
+                            active
+                              ? "[&>svg]:text-sidebar-accent-foreground"
+                              : "[&>svg]:text-sidebar-muted-foreground"
                           )}
                         >
                           {item.icon}
@@ -191,14 +194,16 @@ export function SettingsSecondaryNav({
             )
           })
         ) : (
-          <p className="px-2 py-4 text-xs text-sidebar-muted-foreground">
+          <p className="px-2.5 py-2 text-sm text-sidebar-muted-foreground">
             No matching items
           </p>
         )}
       </ScrollArea>
 
       {footer ? (
-        <div className="shrink-0 border-t border-white/10 p-3">{footer}</div>
+        <div className="shrink-0 border-t border-sidebar-border px-3 py-2.5">
+          {footer}
+        </div>
       ) : null}
     </SidebarSecondary>
   )

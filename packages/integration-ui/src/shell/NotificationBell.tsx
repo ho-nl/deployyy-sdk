@@ -5,8 +5,12 @@ import {
   ArchiveIcon,
   BellIcon,
   CheckCheckIcon,
-  CheckIcon,
-  InboxIcon,
+  CircleAlertIcon,
+  EllipsisIcon,
+  HandIcon,
+  InfoIcon,
+  SettingsIcon,
+  TriangleAlertIcon,
 } from "lucide-react"
 import {
   Suspense,
@@ -22,13 +26,21 @@ import {
   useSubscription,
 } from "react-relay"
 
-import { Badge } from "@deployyy/ui/Badge"
-import { Button } from "@deployyy/ui/Button"
+import { Button, ButtonLink } from "@deployyy/ui/Button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@deployyy/ui/DropdownMenu"
 import { EmptyState } from "@deployyy/ui/EmptyState"
 import { LoaderPanel } from "@deployyy/ui/Loader"
 import { PopoverOrSheet } from "@deployyy/ui/PopoverOrSheet"
 import { ScrollArea } from "@deployyy/ui/ScrollArea"
+import { SectionBoundary } from "@deployyy/ui/SectionBoundary"
 import { useSidebar } from "@deployyy/ui/Sidebar"
+import { Tabs, TabsList, TabsTab } from "@deployyy/ui/Tabs"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@deployyy/ui/Tooltip"
 import { toast } from "@deployyy/ui/lib/toast"
 import { cn } from "@deployyy/ui/lib/utils"
 
@@ -54,6 +66,26 @@ import NotificationArchiveAllMutationNode, {
   type NotificationArchiveAllMutation,
 } from "../__generated__/NotificationArchiveAllMutation.graphql.ts"
 
+const SEVERITY = {
+  INFO: {
+    icon: InfoIcon,
+    className: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+  },
+  WARNING: {
+    icon: TriangleAlertIcon,
+    className: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  },
+  ERROR: {
+    icon: CircleAlertIcon,
+    className: "bg-destructive/10 text-destructive",
+  },
+  ACTION: {
+    icon: HandIcon,
+    className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  },
+} as const
+
+/** Exact Console notification bell button and popover for the sidebar footer. */
 export function NotificationBellPopover({
   unread = 0,
   loading = false,
@@ -67,7 +99,7 @@ export function NotificationBellPopover({
   onOpenChange?: (open: boolean) => void
   children: ReactNode
 }) {
-  const { folded, isMobile } = useSidebar()
+  const { folded, isMobile, setOpenMobile } = useSidebar()
   const label = unread ? `Notifications, ${unread} unread` : "Notifications"
   const button = (
     <Button
@@ -97,10 +129,23 @@ export function NotificationBellPopover({
       tooltip={folded && !isMobile ? label : undefined}
       tooltipClassName="dark bg-[#141414] text-sidebar-accent-foreground ring-1 ring-white/10"
       title="Notifications"
-      className="w-[26rem] max-w-[calc(100vw-2rem)] p-0"
+      className="w-[26rem] max-w-[calc(100vw-2rem)]"
       trigger={button}
     >
-      {children}
+      <div
+        className="contents"
+        onClickCapture={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("a[href]")
+          ) {
+            onOpenChange?.(false)
+            setOpenMobile(false)
+          }
+        }}
+      >
+        {children}
+      </div>
     </PopoverOrSheet>
   )
 }
@@ -131,36 +176,38 @@ export function NotificationBell({ unread = 0 }: { unread?: number }) {
       onOpenChange={setOpen}
     >
       {open ? (
-        <Suspense
-          fallback={
-            <div className="h-64">
-              <LoaderPanel label="Loading notifications" />
-            </div>
-          }
-        >
-          <NotificationInbox onClose={() => setOpen(false)} />
-        </Suspense>
+        <SectionBoundary name="Notifications">
+          <Suspense fallback={<LoaderPanel label="Loading notifications" />}>
+            <NotificationInbox />
+          </Suspense>
+        </SectionBoundary>
       ) : null}
     </NotificationBellPopover>
   )
 }
 
-function NotificationInbox({ onClose }: { onClose: () => void }) {
+function NotificationInbox() {
   const { viewer } = useLazyLoadQuery<NotificationInboxQuery>(
     NotificationInboxQueryNode,
     {},
     { fetchPolicy: "store-and-network" }
   )
-  if (!viewer) return null
-  return <NotificationInboxList viewer={viewer} onClose={onClose} />
+  if (!viewer) {
+    return (
+      <EmptyState
+        className="py-10"
+        graphic={<BellIcon aria-hidden />}
+        heading="No notifications"
+      />
+    )
+  }
+  return <NotificationInboxList viewer={viewer} />
 }
 
 function NotificationInboxList({
   viewer,
-  onClose,
 }: {
   viewer: NotificationInbox_viewer$key
-  onClose: () => void
 }) {
   const [archived, setArchived] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -170,10 +217,11 @@ function NotificationInboxList({
   const [markRead] = useMutation<NotificationMarkReadMutation>(
     NotificationMarkReadMutationNode
   )
-  const [markAllRead, markingAll] = useMutation<NotificationMarkAllReadMutation>(
-    NotificationMarkAllReadMutationNode
-  )
-  const [archiveOne] = useMutation<NotificationArchiveMutation>(
+  const [markAllRead, markingAllRead] =
+    useMutation<NotificationMarkAllReadMutation>(
+      NotificationMarkAllReadMutationNode
+    )
+  const [archiveOne, archiving] = useMutation<NotificationArchiveMutation>(
     NotificationArchiveMutationNode
   )
   const [archiveAll, archivingAll] =
@@ -183,6 +231,10 @@ function NotificationInboxList({
 
   const edges = data.notifications?.edges ?? []
   const unreadCount = data.notificationCounts?.unread ?? 0
+
+  const showFailure = (error: Error) => {
+    toast.error(error.message)
+  }
 
   const switchTab = (nextArchived: boolean) => {
     setArchived(nextArchived)
@@ -195,186 +247,223 @@ function NotificationInboxList({
   }
 
   return (
-    <div className="flex max-h-[32rem] flex-col">
-      <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => switchTab(false)}
-            className={cn(
-              "rounded-element px-2.5 py-1 text-xs font-medium transition-colors",
-              !archived
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Inbox {unreadCount > 0 ? `(${unreadCount})` : ""}
-          </button>
-          <button
-            type="button"
-            onClick={() => switchTab(true)}
-            className={cn(
-              "rounded-element px-2.5 py-1 text-xs font-medium transition-colors",
-              archived
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Archived
-          </button>
-        </div>
-        <div className="flex items-center gap-1">
-          {!archived && unreadCount > 0 ? (
-            <Button
-              size="xs"
-              variant="ghost"
-              disabled={markingAll}
-              onClick={() =>
-                markAllRead({
-                  variables: {},
-                  onCompleted: () => switchTab(false),
-                  onError: (e) => { toast.error(e.message) },
-                })
+    <div
+      className="flex w-full min-w-0 flex-col"
+      data-testid="notification-inbox"
+    >
+      <Tabs
+        value={archived ? "archive" : "inbox"}
+        onValueChange={(value) => switchTab(value === "archive")}
+      >
+        <div className="flex items-center gap-1 pb-2">
+          <TabsList className="mr-auto">
+            <TabsTab value="inbox">
+              Inbox
+              {unreadCount > 0 ? (
+                <span className="rounded-full bg-muted px-1.5 text-xs text-foreground tabular-nums">
+                  {unreadCount}
+                </span>
+              ) : null}
+            </TabsTab>
+            <TabsTab value="archive">Archive</TabsTab>
+          </TabsList>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Mark all read"
+                  disabled={!unreadCount || markingAllRead}
+                  onClick={() =>
+                    markAllRead({
+                      variables: {},
+                      onCompleted: () => switchTab(archived),
+                      onError: showFailure,
+                    })
+                  }
+                />
               }
             >
-              <CheckCheckIcon data-icon="inline-start" />
-              Mark all read
-            </Button>
-          ) : null}
-          {!archived && edges.length > 0 ? (
-            <Button
-              size="xs"
-              variant="ghost"
-              disabled={archivingAll}
-              onClick={() =>
-                archiveAll({
-                  variables: {},
-                  onCompleted: () => switchTab(false),
-                  onError: (e) => { toast.error(e.message) },
-                })
+              <CheckCheckIcon />
+            </TooltipTrigger>
+            <TooltipContent>Mark all read</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <ButtonLink
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Preferences"
+                  render={
+                    <Link prefetch={false} href={ACCOUNT_NOTIFICATIONS_HREF} />
+                  }
+                />
               }
             >
-              <ArchiveIcon data-icon="inline-start" />
-              Archive all
-            </Button>
+              <SettingsIcon />
+            </TooltipTrigger>
+            <TooltipContent>Preferences</TooltipContent>
+          </Tooltip>
+          {edges.length > 0 && !archived ? (
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="More actions"
+                          disabled={archivingAll}
+                        />
+                      }
+                    />
+                  }
+                >
+                  <EllipsisIcon />
+                </TooltipTrigger>
+                <TooltipContent>More actions</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() =>
+                    archiveAll({
+                      variables: {},
+                      onCompleted: () => switchTab(archived),
+                      onError: showFailure,
+                    })
+                  }
+                >
+                  Archive all
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : null}
         </div>
-      </div>
+      </Tabs>
 
-      <ScrollArea className="min-h-0 flex-1" viewportClassName="max-h-[24rem]">
-        {pending ? (
-          <div className="py-10">
-            <LoaderPanel label="Updating inbox" />
-          </div>
-        ) : edges.length === 0 ? (
-          <div className="p-6">
-            <EmptyState
-              graphic={<InboxIcon aria-hidden />}
-              heading={archived ? "No archived notifications" : "All caught up"}
-              subheading={
-                archived
-                  ? "Archived notifications appear here."
-                  : "New team and platform activity will show up here."
-              }
-            />
-          </div>
-        ) : (
-          <ul className="divide-y divide-border-secondary">
+      {edges.length > 0 ? (
+        <ScrollArea
+          className={cn("max-h-[min(32rem,60vh)]", pending && "opacity-60")}
+        >
+          <ul className="divide-y">
             {edges.map(({ node }) => {
               if (!node) return null
+              const severity =
+                (node.severity &&
+                  SEVERITY[node.severity as keyof typeof SEVERITY]) ||
+                SEVERITY.INFO
+              const Icon = severity.icon
               return (
                 <li
                   key={node.id}
-                  className={cn(
-                    "group flex items-start gap-2.5 px-3 py-2.5 text-sm transition-colors hover:bg-muted/60",
-                    !node.read && "bg-primary/[0.03]"
-                  )}
+                  className="group/notification relative flex gap-3 py-3 pr-2 has-[a:hover]:bg-muted/50"
+                  data-testid="notification"
                 >
                   <span
+                    aria-hidden
                     className={cn(
-                      "mt-1.5 size-2 shrink-0 rounded-full",
-                      node.read ? "bg-transparent" : "bg-primary"
+                      "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full",
+                      severity.className
                     )}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate font-medium text-foreground">
-                        {node.title || node.kind || "Notification"}
-                      </span>
-                      {node.team ? (
-                        <Badge variant="secondary" className="shrink-0 text-[10px]">
-                          {node.team.displayName || node.team.slug}
-                        </Badge>
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                      {node.body}
-                    </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      <DateFormat date={node.createdAt} />
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-                    {!node.read ? (
-                      <Button
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label="Mark read"
-                        onClick={() =>
+                  >
+                    <Icon className="size-4" />
+                  </span>
+                  <div className="grid min-w-0 flex-1 gap-0.5 text-sm">
+                    <p
+                      className={cn(
+                        "truncate text-foreground",
+                        !node.read && "font-medium"
+                      )}
+                      onClick={() => {
+                        if (!node.read) {
                           markRead({
                             variables: { ids: [node.id] },
-                            onError: (e) => { toast.error(e.message) },
+                            onError: showFailure,
                           })
                         }
-                      >
-                        <CheckIcon className="size-3.5" />
-                      </Button>
+                      }}
+                    >
+                      {node.title || node.kind || "Notification"}
+                      {node.actor ? ` by ${node.actor}` : null}
+                    </p>
+                    {node.body ? (
+                      <p className="line-clamp-2 text-xs text-muted-foreground">
+                        {node.body}
+                      </p>
                     ) : null}
-                    {!node.archived ? (
-                      <Button
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label="Archive"
-                        onClick={() =>
-                          archiveOne({
-                            variables: { ids: [node.id] },
-                            onCompleted: () => switchTab(archived),
-                            onError: (e) => { toast.error(e.message) },
-                          })
-                        }
-                      >
-                        <ArchiveIcon className="size-3.5" />
-                      </Button>
-                    ) : null}
+                    <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                      {node.team?.displayName ? (
+                        <span className="truncate">
+                          {node.team.displayName}
+                        </span>
+                      ) : null}
+                      <DateFormat
+                        date={node.createdAt}
+                        className="ml-auto shrink-0"
+                      />
+                    </p>
+                  </div>
+                  <div className="relative flex w-8 shrink-0 flex-col items-center gap-2">
+                    {node.read ? null : (
+                      <span
+                        aria-label="Unread"
+                        className="mt-2 size-2 rounded-full bg-primary"
+                      />
+                    )}
+                    {node.archived ? null : (
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label="Archive"
+                              disabled={archiving}
+                              className="opacity-0 group-hover/notification:opacity-100 focus-visible:opacity-100"
+                              onClick={() =>
+                                archiveOne({
+                                  variables: { ids: [node.id] },
+                                  onCompleted: () => switchTab(archived),
+                                  onError: showFailure,
+                                })
+                              }
+                            />
+                          }
+                        >
+                          <ArchiveIcon />
+                        </TooltipTrigger>
+                        <TooltipContent>Archive</TooltipContent>
+                      </Tooltip>
+                    )}
                   </div>
                 </li>
               )
             })}
           </ul>
-        )}
-        {hasNext ? (
-          <div className="border-t border-border-secondary p-2 text-center">
-            <Button
-              size="xs"
-              variant="ghost"
-              loading={isLoadingNext}
-              onClick={() => loadNext(20)}
-            >
-              Load more
-            </Button>
-          </div>
-        ) : null}
-      </ScrollArea>
-
-      <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs">
-        <Link
-          href={ACCOUNT_NOTIFICATIONS_HREF}
-          onClick={onClose}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          Notification preferences
-        </Link>
-      </div>
+          {hasNext ? (
+            <div className="border-t border-border-secondary py-2 text-center">
+              <Button
+                size="xs"
+                variant="ghost"
+                loading={isLoadingNext}
+                onClick={() => loadNext(20)}
+              >
+                Load more
+              </Button>
+            </div>
+          ) : null}
+        </ScrollArea>
+      ) : (
+        <EmptyState
+          className={cn("py-10", pending && "opacity-60")}
+          graphic={<BellIcon aria-hidden />}
+          heading="No notifications"
+        />
+      )}
     </div>
   )
 }

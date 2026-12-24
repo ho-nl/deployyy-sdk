@@ -51,6 +51,7 @@ function createHeaderStore() {
       return () => listeners.delete(listener)
     },
     refs,
+    getSlots: () => slots,
     slotsOf: (page: string) => (pages.at(-1) === page ? slots : null),
     claim: (page: string) => {
       pages.push(page)
@@ -85,6 +86,16 @@ export function useHeaderSlots() {
   return useSyncExternalStore(
     store.subscribe,
     () => store.slotsOf(page),
+    () => null
+  )
+}
+
+/** Reads header portal targets without claiming ownership from the active `PageHeader`. */
+export function useActiveHeaderSlots() {
+  const store = useHeaderStore()
+  return useSyncExternalStore(
+    store.subscribe,
+    store.getSlots,
     () => null
   )
 }

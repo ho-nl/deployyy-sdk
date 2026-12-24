@@ -22,6 +22,10 @@
   --font-family: var(--font-sans);
 }
 
+.graphql-explorer .graphiql-container {
+  height: 100%;
+}
+
 .graphql-explorer .graphiql-top-bar {
   display: none;
 }

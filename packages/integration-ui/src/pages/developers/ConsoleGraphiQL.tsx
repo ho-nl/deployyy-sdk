@@ -12,7 +12,7 @@ import { useTheme } from "next-themes"
 import { useState } from "react"
 import { createPortal } from "react-dom"
 
-import { useHeaderSlots } from "../../shell/ConsolePanels.tsx"
+import { useActiveHeaderSlots } from "../../shell/ConsolePanels.tsx"
 
 const DEFAULT_QUERY = `query Viewer {
   viewer {
@@ -40,7 +40,7 @@ export default function ConsoleGraphiQL({
   endpoint?: string
 }) {
   const theme = useTheme().resolvedTheme === "dark" ? "dark" : "light"
-  const slots = useHeaderSlots()
+  const slots = useActiveHeaderSlots()
   const [transport] = useState(() => {
     const url = endpoint.startsWith("http")
       ? endpoint

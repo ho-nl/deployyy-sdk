@@ -20,17 +20,21 @@ export function GraphQLExplorerPage({
   endpoint?: string
 }) {
   return (
-    <ConsolePage width="full" title="GraphQL Explorer">
-      <div className="h-[calc(100dvh-var(--console-topbar-height)-0.75rem)] w-full">
-        <ScrollArea
-          horizontal
-          className="graphql-explorer h-full w-full"
-          data-testid="graphql-explorer"
-        >
-          <div className="h-full min-w-[56rem]">
-            <ConsoleGraphiQL defaultQuery={defaultQuery} endpoint={endpoint} />
-          </div>
-        </ScrollArea>
+    <ConsolePage width="full" title="GraphQL">
+      <div className="flex h-[calc(100dvh-var(--console-topbar-height)-0.5rem)] w-full flex-col">
+        <h1 className="sr-only">GraphQL</h1>
+        <div className="min-h-0 flex-1">
+          <ScrollArea
+            horizontal
+            className="graphql-explorer h-full w-full"
+            contentClassName="h-full"
+            data-testid="graphql-explorer"
+          >
+            <div className="h-full min-w-[60rem]">
+              <ConsoleGraphiQL defaultQuery={defaultQuery} endpoint={endpoint} />
+            </div>
+          </ScrollArea>
+        </div>
       </div>
     </ConsolePage>
   )

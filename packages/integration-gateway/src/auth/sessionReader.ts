@@ -31,23 +31,34 @@ export interface Session {
 
 export type SessionPayload = Session
 
-/** Decodes a session cookie directly from a standard HTTP `Cookie` header (pure Node / standalone safe). */
+/**
+ * Decodes a session cookie directly from a standard HTTP `Cookie` header (pure Node / standalone safe).
+ *
+ * Iterates ALL matching `deployyy_session` cookies (e.g. if a browser carries both a
+ * legacy parent-domain cookie from another Deployyy app and this host's cookie) and
+ * returns the first one that validly decrypts with this app's `SESSION_SECRET`.
+ */
 export async function readSessionFromCookieHeader(
   cookieHeader: string | null | undefined,
   secretOverride?: string
 ): Promise<Session | null> {
   if (!cookieHeader) return null
-  let raw: string | undefined
+  const candidates: string[] = []
   for (const part of cookieHeader.split(";")) {
     const idx = part.indexOf("=")
     if (idx === -1) continue
     if (part.slice(0, idx).trim() === SESSION_COOKIE) {
-      raw = part.slice(idx + 1).trim()
-      break
+      const value = part.slice(idx + 1).trim()
+      if (value) candidates.push(value)
     }
   }
-  if (!raw) return null
-  const payload = await open(raw, secretOverride)
-  const decoded = payload ? decodeSession(payload) : null
-  return decoded ? activate(decoded) : null
+  if (candidates.length === 0) return null
+  // Check in reverse order first (matches Next.js `cookies().get()` last-wins semantics)
+  // while falling back across every candidate if multiple cookies share the name.
+  for (let i = candidates.length - 1; i >= 0; i -= 1) {
+    const payload = await open(candidates[i], secretOverride)
+    const decoded = payload ? decodeSession(payload) : null
+    if (decoded) return activate(decoded)
+  }
+  return null
 }

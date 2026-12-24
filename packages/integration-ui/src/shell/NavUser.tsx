@@ -1,26 +1,33 @@
 "use client"
 
-import Link from "next/link"
 import {
   CheckIcon,
-  ChevronsUpDownIcon,
   LogOutIcon,
-  MonitorIcon,
   MoonIcon,
   PlusIcon,
+  SettingsIcon,
   SunIcon,
-  UserIcon,
+  UsersIcon,
 } from "lucide-react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
-import * as React from "react"
+import { useState, useTransition, type ReactNode } from "react"
 
 import { SIGN_OUT_HREF } from "@deployyy/integration-gateway/auth/href"
 import { PopoverOrSheet } from "@deployyy/ui/PopoverOrSheet"
-import { SidebarMenuButton, useSidebar } from "@deployyy/ui/Sidebar"
+import { ScrollArea } from "@deployyy/ui/ScrollArea"
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@deployyy/ui/Sidebar"
 import { cn } from "@deployyy/ui/lib/utils"
 
 import {
   ACCOUNT_HREF,
+  ADMIN_TEAMS_HREF,
   TEAM_CREATE_HREF,
   usePlatformApp,
 } from "../context/PlatformAppContext.tsx"
@@ -34,10 +41,30 @@ export interface NavUserTeam {
   icon?: string | null
 }
 
+/** One team row in `NavUserMenu`. */
+export interface NavUserTeamOption {
+  id: string
+  slug: string
+  label: string
+  icon: ReactNode
+  personal?: boolean
+}
+
+/** An action link or button inside `NavUserMenu`. */
+export interface NavUserAction {
+  href?: string
+  onClick?: () => void
+}
+
 const ROW =
   "flex h-8 items-center gap-2.5 rounded-option px-2 text-left text-sm text-foreground transition-colors duration-150 hover:bg-muted [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
 
 const HEADING = "px-2 py-1 text-xs font-medium text-muted-foreground"
+
+const ICON_SLOT = "flex size-6 shrink-0 items-center justify-center"
+
+const TRIGGER_LABEL =
+  "min-w-0 flex-1 truncate font-[450] transition-opacity duration-150 ease-emphasized motion-reduce:transition-none sidebar-folded:hidden"
 
 function TeamAvatar({
   team,
@@ -69,13 +96,218 @@ function TeamAvatar({
   )
 }
 
+/**
+ * Exact Console bottom-left team and account switcher beside an optional
+ * trailing control such as `NotificationBell`.
+ */
+export function NavUserMenu({
+  teams,
+  activeTeamSlug,
+  activeLabel,
+  trigger,
+  onPickTeam,
+  createTeam,
+  allTeams,
+  account,
+  signOut,
+  trailing,
+}: {
+  teams: readonly NavUserTeamOption[]
+  activeTeamSlug?: string
+  activeLabel: string
+  trigger: ReactNode
+  onPickTeam: (slug: string) => void
+  createTeam?: NavUserAction
+  allTeams?: NavUserAction
+  account?: NavUserAction
+  signOut?: { href?: string; onClick?: () => void }
+  trailing?: ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  const { folded, isMobile, setOpenMobile } = useSidebar()
+  const { resolvedTheme, setTheme } = useTheme()
+
+  const close = () => {
+    setOpen(false)
+    setOpenMobile(false)
+  }
+
+  const renderAction = (
+    action: NavUserAction,
+    icon: ReactNode,
+    label: string,
+    extraClass?: string,
+    testId?: string
+  ) =>
+    action.href ? (
+      <Link
+        prefetch={false}
+        href={action.href}
+        data-testid={testId}
+        className={cn(ROW, extraClass)}
+        onClick={() => {
+          close()
+          action.onClick?.()
+        }}
+      >
+        <span className={ICON_SLOT}>{icon}</span>
+        <span>{label}</span>
+      </Link>
+    ) : (
+      <button
+        type="button"
+        data-testid={testId}
+        className={cn(ROW, extraClass)}
+        onClick={() => {
+          close()
+          action.onClick?.()
+        }}
+      >
+        <span className={ICON_SLOT}>{icon}</span>
+        <span>{label}</span>
+      </button>
+    )
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem className="flex items-center gap-1.5 sidebar-folded:flex-col-reverse sidebar-folded:items-center sidebar-folded:gap-1.5 sidebar-folded:pt-1">
+        <PopoverOrSheet
+          open={open}
+          onOpenChange={setOpen}
+          side={folded ? "right" : "top"}
+          align={folded ? "end" : "start"}
+          sideOffset={8}
+          hideDesktopHeader
+          tooltip={folded && !isMobile ? activeLabel : undefined}
+          tooltipClassName="dark bg-[#141414] text-sidebar-accent-foreground ring-1 ring-white/10"
+          className="w-72 gap-0 p-1.5"
+          title={activeLabel}
+          trigger={
+            <SidebarMenuButton
+              size="lg"
+              aria-label={folded ? activeLabel : undefined}
+              data-testid="sidebar-user"
+              className="min-w-0 flex-1 gap-2 px-1.5 aria-expanded:bg-sidebar-accent sidebar-folded:flex-none"
+            >
+              {trigger}
+            </SidebarMenuButton>
+          }
+        >
+          <div className="flex flex-col" data-testid="sidebar-user-menu">
+            <div className={HEADING}>Teams</div>
+            <ScrollArea
+              className="max-h-72"
+              viewportClassName="flex flex-col gap-0.5"
+            >
+              {teams.map((team) => {
+                const active = team.slug === activeTeamSlug
+                return (
+                  <button
+                    key={team.id}
+                    type="button"
+                    aria-current={active || undefined}
+                    data-testid={team.personal ? "personal-team" : undefined}
+                    onClick={() => {
+                      close()
+                      onPickTeam(team.slug)
+                    }}
+                    className={cn(
+                      ROW,
+                      active && "bg-muted hover:bg-surface-active"
+                    )}
+                  >
+                    {team.icon}
+                    <span className="min-w-0 flex-1 truncate">
+                      {team.label}
+                    </span>
+                    {active ? <CheckIcon className="text-foreground!" /> : null}
+                  </button>
+                )
+              })}
+            </ScrollArea>
+            {createTeam
+              ? renderAction(
+                  createTeam,
+                  <PlusIcon />,
+                  "Create new team",
+                  "mt-0.5"
+                )
+              : null}
+            {allTeams
+              ? renderAction(
+                  allTeams,
+                  <UsersIcon />,
+                  "All teams",
+                  "mt-0.5",
+                  "all-teams"
+                )
+              : null}
+
+            <div className="my-1.5 border-t border-border" />
+
+            {account
+              ? renderAction(
+                  account,
+                  <SettingsIcon />,
+                  "Account",
+                  undefined,
+                  "manage-account"
+                )
+              : null}
+            {/* The label switches with the `.dark` class: `resolvedTheme` is undefined until hydration. */}
+            <button
+              type="button"
+              aria-label="Toggle theme"
+              data-testid="theme-toggle"
+              className={ROW}
+              onClick={() =>
+                setTheme(resolvedTheme === "dark" ? "light" : "dark")
+              }
+            >
+              <span className={ICON_SLOT}>
+                <MoonIcon className="dark:hidden" />
+                <SunIcon className="hidden dark:block" />
+              </span>
+              <span className="dark:hidden">Dark theme</span>
+              <span className="hidden dark:inline">Light theme</span>
+            </button>
+            {signOut?.href ? (
+              <a href={signOut.href} rel="nofollow" className={ROW}>
+                <span className={ICON_SLOT}>
+                  <LogOutIcon />
+                </span>
+                Sign out
+              </a>
+            ) : signOut?.onClick ? (
+              <button
+                type="button"
+                className={ROW}
+                onClick={() => {
+                  close()
+                  signOut.onClick?.()
+                }}
+              >
+                <span className={ICON_SLOT}>
+                  <LogOutIcon />
+                </span>
+                Sign out
+              </button>
+            ) : null}
+          </div>
+        </PopoverOrSheet>
+        {trailing}
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}
+
 export function NavUser({
   displayName,
-  email,
   activeTeam,
   teams,
   unreadNotifications = 0,
   canCreateTeam = true,
+  admin = false,
 }: {
   displayName: string
   email?: string | null
@@ -83,155 +315,57 @@ export function NavUser({
   teams: readonly NavUserTeam[]
   unreadNotifications?: number
   canCreateTeam?: boolean
+  admin?: boolean
 }) {
-  const { folded, isMobile, setOpenMobile } = useSidebar()
+  const router = useRouter()
   const { homeHref } = usePlatformApp()
-  const { theme, setTheme } = useTheme()
-  const [open, setOpen] = React.useState(false)
+  const [, startTransition] = useTransition()
 
-  const teamLabel = activeTeam?.displayName || activeTeam?.slug || displayName
-  const resolvedHome = (slug: string) =>
-    homeHref ? homeHref(slug) : `/${encodeURIComponent(slug)}`
+  // Personal team leads the list, matching Console's exact ordering.
+  const ordered = [
+    ...teams.filter((t) => t.personal),
+    ...teams.filter((t) => !t.personal),
+  ]
 
-  const trigger = (
-    <SidebarMenuButton
-      size="sm"
-      tooltip={folded && !isMobile ? teamLabel : undefined}
-      data-testid="nav-user-trigger"
-      className="min-w-0 flex-1"
-    >
-      <TeamAvatar team={activeTeam} className="size-5 rounded-[5px]" />
-      <span
-        data-slot="sidebar-label"
-        className="min-w-0 flex-1 truncate font-medium text-sidebar-accent-foreground"
-      >
-        {teamLabel}
-      </span>
-      <ChevronsUpDownIcon
-        data-slot="sidebar-label"
-        className="ml-auto size-3.5 shrink-0 text-sidebar-muted-foreground"
-      />
-    </SidebarMenuButton>
-  )
+  const activeLabel = activeTeam
+    ? activeTeam.displayName || activeTeam.slug
+    : displayName
+
+  const pickTeam = (slug: string) => {
+    const target = homeHref ? homeHref(slug) : `/${encodeURIComponent(slug)}`
+    startTransition(() => router.push(target))
+  }
 
   return (
-    <div className="flex w-full items-center gap-1 sidebar-folded:flex-col sidebar-folded:items-center">
-      <PopoverOrSheet
-        open={open}
-        onOpenChange={setOpen}
-        side={folded ? "right" : "top"}
-        align={folded ? "end" : "start"}
-        sideOffset={8}
-        title="Teams & Account"
-        className="w-64 p-1.5"
-        trigger={trigger}
-      >
-        <div className="flex flex-col gap-0.5">
-          <div className="px-2 py-1.5">
-            <div className="truncate text-sm font-medium text-foreground">
-              {displayName}
-            </div>
-            {email ? (
-              <div className="truncate text-xs text-muted-foreground">
-                {email}
-              </div>
-            ) : null}
-          </div>
-
-          <div className="my-1 h-px bg-border" />
-
-          <div className={HEADING}>Teams</div>
-          <div className="flex max-h-56 flex-col gap-0.5 overflow-y-auto">
-            {teams.map((team) => {
-              const active = team.slug === activeTeam?.slug
-              return (
-                <Link
-                  key={team.id}
-                  href={resolvedHome(team.slug)}
-                  onClick={() => {
-                    setOpen(false)
-                    setOpenMobile(false)
-                  }}
-                  className={cn(ROW, active && "bg-muted font-medium")}
-                >
-                  <TeamAvatar
-                    team={team}
-                    className="size-5 rounded-[5px] bg-foreground/10 text-foreground"
-                  />
-                  <span className="min-w-0 flex-1 truncate">
-                    {team.displayName || team.slug}
-                  </span>
-                  {active ? (
-                    <CheckIcon className="size-3.5 shrink-0 text-foreground" />
-                  ) : null}
-                </Link>
-              )
-            })}
-            {canCreateTeam ? (
-              <Link
-                href={TEAM_CREATE_HREF}
-                onClick={() => {
-                  setOpen(false)
-                  setOpenMobile(false)
-                }}
-                className={ROW}
-              >
-                <PlusIcon />
-                <span>Create team</span>
-              </Link>
-            ) : null}
-          </div>
-
-          <div className="my-1 h-px bg-border" />
-
-          <Link
-            href={ACCOUNT_HREF}
-            onClick={() => {
-              setOpen(false)
-              setOpenMobile(false)
-            }}
-            className={ROW}
-          >
-            <UserIcon />
-            <span>Account settings</span>
-          </Link>
-
-          <div className="flex items-center justify-between px-2 py-1">
-            <span className="text-xs text-muted-foreground">Theme</span>
-            <div className="inline-flex items-center rounded-element bg-muted p-0.5">
-              {(
-                [
-                  ["light", SunIcon, "Light"],
-                  ["dark", MoonIcon, "Dark"],
-                  ["system", MonitorIcon, "System"],
-                ] as const
-              ).map(([value, Icon, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-label={label}
-                  onClick={() => setTheme(value)}
-                  className={cn(
-                    "flex size-6 items-center justify-center rounded-[5px] text-muted-foreground transition-colors hover:text-foreground",
-                    theme === value && "bg-background text-foreground shadow-xs"
-                  )}
-                >
-                  <Icon className="size-3.5" />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="my-1 h-px bg-border" />
-
-          <a href={SIGN_OUT_HREF} className={ROW}>
-            <LogOutIcon />
-            <span>Sign out</span>
-          </a>
-        </div>
-      </PopoverOrSheet>
-
-      <NotificationBell unread={unreadNotifications} />
-    </div>
+    <NavUserMenu
+      teams={ordered.map((team) => ({
+        id: team.id,
+        slug: team.slug,
+        label: team.displayName || team.slug,
+        personal: Boolean(team.personal),
+        icon: (
+          <TeamAvatar
+            team={team}
+            className="bg-foreground/10 text-foreground"
+          />
+        ),
+      }))}
+      activeTeamSlug={activeTeam?.slug}
+      activeLabel={activeLabel}
+      onPickTeam={pickTeam}
+      createTeam={canCreateTeam ? { href: TEAM_CREATE_HREF } : undefined}
+      allTeams={admin ? { href: ADMIN_TEAMS_HREF } : undefined}
+      account={{ href: ACCOUNT_HREF }}
+      signOut={{ href: SIGN_OUT_HREF }}
+      trailing={<NotificationBell unread={unreadNotifications} />}
+      trigger={
+        <>
+          <TeamAvatar team={activeTeam} />
+          <span data-testid="sidebar-user-name" className={TRIGGER_LABEL}>
+            {activeLabel}
+          </span>
+        </>
+      }
+    />
   )
 }

@@ -77,8 +77,13 @@ export function expireDomainSession<T extends Response>(
 export const readSessionPayload = cache(
   async (): Promise<SessionPayload | null> => {
     const jar = await cookies()
-    const payload = await open(jar.get(SESSION_COOKIE)?.value)
-    return payload ? decodeSession(payload) : null
+    const all = jar.getAll(SESSION_COOKIE)
+    for (let i = all.length - 1; i >= 0; i -= 1) {
+      const payload = await open(all[i]?.value)
+      const decoded = payload ? decodeSession(payload) : null
+      if (decoded) return decoded
+    }
+    return null
   }
 )
 

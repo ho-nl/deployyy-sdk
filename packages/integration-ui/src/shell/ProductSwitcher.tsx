@@ -1,20 +1,22 @@
 "use client"
 
+import Link from "next/link"
 import {
   BoxesIcon,
   CheckIcon,
   ChevronsUpDownIcon,
-  ExternalLinkIcon,
   LayersIcon,
-  PanelLeftIcon,
+  SparklesIcon,
 } from "lucide-react"
-import * as React from "react"
 
 import { BrandMark } from "@deployyy/ui/BrandMark"
-import { PopoverOrSheet } from "@deployyy/ui/PopoverOrSheet"
-import { SidebarHeader, useSidebar } from "@deployyy/ui/Sidebar"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@deployyy/ui/Tooltip"
-import { cn } from "@deployyy/ui/lib/utils"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@deployyy/ui/DropdownMenu"
+import { SidebarTrigger } from "@deployyy/ui/Sidebar"
 
 export interface SwitcherProduct {
   slug: string
@@ -24,23 +26,16 @@ export interface SwitcherProduct {
   visibility?: string
 }
 
-function ProductIcon({
-  icon,
-  slug,
-}: {
-  icon?: string | null
-  slug: string
-}) {
-  if (slug === "console" || icon === "layers") {
-    return <LayersIcon className="size-4 shrink-0 text-muted-foreground" />
-  }
-  return <BoxesIcon className="size-4 shrink-0 text-muted-foreground" />
+function productIcon(icon?: string | null, slug?: string) {
+  if (icon === "layers" || slug === "console") return LayersIcon
+  if (icon === "boxes" || slug === "demo") return BoxesIcon
+  return SparklesIcon
 }
 
 /**
- * Console-exact top brand header:
- * - Expanded: `<BrandMark />` + ProductSwitcher dropdown + collapse trigger (`⌘B`).
- * - Collapsed (folded rail): `<BrandMark />` morphing on hover into `PanelLeftIcon` expand button (`⌘B`).
+ * Exact Console brand row at the top of the navigation:
+ * logo + live product switcher + collapse button when expanded,
+ * logo morphing with blur/scale into the expand button on hover when folded.
  */
 export function ProductSwitcher({
   currentSlug,
@@ -53,130 +48,88 @@ export function ProductSwitcher({
   products: readonly SwitcherProduct[]
   activeTeamSlug?: string
 }) {
-  const { folded, isMobile, toggleSidebar } = useSidebar()
-  const [open, setOpen] = React.useState(false)
-
-  const list =
+  const list: readonly SwitcherProduct[] =
     products.length > 0
       ? products
       : [{ slug: currentSlug, name: currentName, origin: "" }]
 
-  const brandTrigger = (
-    <button
-      type="button"
-      data-testid="product-switcher"
-      className="group/brand inline-flex h-8 min-w-0 flex-1 items-center gap-2 rounded-element px-2 text-left text-sm font-medium text-sidebar-accent-foreground transition-colors hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:outline-sidebar-ring"
-    >
-      <BrandMark className="h-[18px] w-auto text-sidebar-accent-foreground" />
-      <span
-        data-slot="sidebar-label"
-        className="min-w-0 flex-1 truncate font-semibold tracking-tight"
-      >
-        {currentName}
-      </span>
-      <ChevronsUpDownIcon
-        data-slot="sidebar-label"
-        className="size-3.5 shrink-0 text-sidebar-muted-foreground"
-      />
-    </button>
-  )
-
   return (
-    <SidebarHeader className="h-12 flex-row items-center gap-1 px-2.5">
-      {folded && !isMobile ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <button
-                type="button"
-                aria-label="Expand sidebar"
-                data-testid="sidebar-expand"
-                onClick={toggleSidebar}
-                className="group/expand relative flex size-9 items-center justify-center rounded-element text-sidebar-accent-foreground transition-colors hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:outline-sidebar-ring"
-              />
-            }
+    <div
+      data-testid="topbar-brand-cell"
+      className="flex h-12 shrink-0 items-center justify-between gap-2 overflow-hidden px-3"
+    >
+      <div className="group/brand relative flex min-w-0 items-center gap-1.5">
+        <div className="relative flex size-9 shrink-0 items-center justify-center">
+          <Link
+            prefetch={false}
+            href="/"
+            aria-label={currentName}
+            className="flex size-9 items-center justify-center rounded-popover transition-[opacity,scale,filter] duration-250 ease-emphasized motion-reduce:transition-none sidebar-folded:group-focus-within/brand:scale-75 sidebar-folded:group-focus-within/brand:opacity-0 sidebar-folded:group-focus-within/brand:blur-[2px] sidebar-folded:group-hover/brand:scale-75 sidebar-folded:group-hover/brand:opacity-0 sidebar-folded:group-hover/brand:blur-[2px] sidebar-secondary:scale-100! sidebar-secondary:opacity-100! sidebar-secondary:blur-none!"
           >
-            <BrandMark className="h-[18px] w-auto text-sidebar-accent-foreground transition-[opacity,transform] duration-200 group-hover/expand:scale-90 group-hover/expand:opacity-0" />
-            <PanelLeftIcon className="absolute size-4 scale-90 text-sidebar-accent-foreground opacity-0 transition-[opacity,transform] duration-200 group-hover/expand:scale-100 group-hover/expand:opacity-100" />
-          </TooltipTrigger>
-          <TooltipContent
-            side="right"
-            className="dark bg-[#141414] text-sidebar-accent-foreground ring-1 ring-white/10"
+            <BrandMark className="h-6 w-auto" />
+          </Link>
+          <SidebarTrigger
+            direction="expand"
+            tooltip="Expand navigation"
+            shortcut={["⌘", "B"]}
+            data-testid="sidebar-rail-trigger"
+            className="pointer-events-none absolute inset-0 m-auto hidden scale-75 opacity-0 blur-[2px] md:inline-flex sidebar-folded:pointer-events-auto sidebar-folded:group-hover/brand:scale-100 sidebar-folded:group-hover/brand:opacity-100 sidebar-folded:group-hover/brand:blur-none sidebar-folded:focus-visible:scale-100 sidebar-folded:focus-visible:opacity-100 sidebar-folded:focus-visible:blur-none sidebar-secondary:hidden!"
+          />
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            data-testid="topbar-wordmark"
+            className="flex min-w-0 items-center gap-1 rounded-popover px-1.5 py-1 text-heading font-semibold tracking-tight text-sidebar-accent-foreground transition-[opacity,visibility,background-color] duration-200 ease-emphasized hover:bg-sidebar-hover motion-reduce:transition-none sidebar-folded:pointer-events-none sidebar-folded:invisible sidebar-folded:opacity-0"
           >
-            Expand sidebar <kbd className="ml-1 opacity-70">⌘B</kbd>
-          </TooltipContent>
-        </Tooltip>
-      ) : (
-        <>
-          <PopoverOrSheet
-            open={open}
-            onOpenChange={setOpen}
-            side="bottom"
-            align="start"
-            sideOffset={6}
-            title="Switch product"
-            className="w-60 p-1.5"
-            trigger={brandTrigger}
-          >
-            <div className="flex flex-col gap-0.5">
-              <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
-                Deployyy Platform
-              </div>
-              {list.map((p) => {
-                const isCurrent = p.slug === currentSlug
-                const href = p.origin
-                  ? activeTeamSlug
-                    ? `${p.origin.replace(/\/$/, "")}/${encodeURIComponent(activeTeamSlug)}`
-                    : p.origin
-                  : "/"
-                return (
-                  <a
-                    key={p.slug}
-                    href={href}
-                    onClick={() => setOpen(false)}
-                    className={cn(
-                      "flex h-8 items-center gap-2.5 rounded-option px-2 text-sm text-foreground transition-colors hover:bg-muted",
-                      isCurrent && "bg-muted font-medium"
-                    )}
-                  >
-                    <ProductIcon icon={p.icon} slug={p.slug} />
-                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                    {isCurrent ? (
-                      <CheckIcon className="size-3.5 shrink-0 text-foreground" />
+            <span className="truncate">{currentName}</span>
+            <ChevronsUpDownIcon className="size-3.5 shrink-0 text-sidebar-muted-foreground" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-56">
+            {list.map((item) => {
+              const Icon = productIcon(item.icon, item.slug)
+              const active = item.slug === currentSlug
+              const host = item.origin.replace(/^https?:\/\//, "")
+              const href = item.origin
+                ? activeTeamSlug
+                  ? `${item.origin.replace(/\/$/, "")}/${encodeURIComponent(activeTeamSlug)}`
+                  : item.origin
+                : "/"
+              return (
+                <DropdownMenuItem
+                  key={item.slug}
+                  render={
+                    active ? (
+                      <Link prefetch={false} href="/" />
                     ) : (
-                      <ExternalLinkIcon className="size-3 shrink-0 text-muted-foreground" />
-                    )}
-                  </a>
-                )
-              })}
-            </div>
-          </PopoverOrSheet>
-
-          {!isMobile ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <button
-                    type="button"
-                    aria-label="Collapse sidebar"
-                    data-testid="sidebar-collapse"
-                    onClick={toggleSidebar}
-                    className="flex size-7 shrink-0 items-center justify-center rounded-element text-sidebar-muted-foreground transition-colors hover:bg-sidebar-hover hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-sidebar-ring"
-                  />
-                }
-              >
-                <PanelLeftIcon className="size-4" />
-              </TooltipTrigger>
-              <TooltipContent
-                side="right"
-                className="dark bg-[#141414] text-sidebar-accent-foreground ring-1 ring-white/10"
-              >
-                Collapse sidebar <kbd className="ml-1 opacity-70">⌘B</kbd>
-              </TooltipContent>
-            </Tooltip>
-          ) : null}
-        </>
-      )}
-    </SidebarHeader>
+                      <a href={href} />
+                    )
+                  }
+                >
+                  <Icon className="size-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{item.name}</div>
+                    {host ? (
+                      <div className="truncate text-xs text-muted-foreground">
+                        {host}
+                      </div>
+                    ) : null}
+                  </div>
+                  {active ? (
+                    <CheckIcon className="ml-auto size-3.5 shrink-0 text-primary" />
+                  ) : null}
+                </DropdownMenuItem>
+              )
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <SidebarTrigger
+        direction="collapse"
+        tooltip="Collapse navigation"
+        shortcut={["⌘", "B"]}
+        data-testid="brand-sidebar-trigger"
+        className="hidden shrink-0 md:inline-flex sidebar-folded:pointer-events-none sidebar-folded:invisible sidebar-folded:scale-75 sidebar-folded:opacity-0 sidebar-folded:blur-[2px]"
+      />
+    </div>
   )
 }
