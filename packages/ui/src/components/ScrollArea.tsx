@@ -52,7 +52,7 @@ function ScrollArea({
       >
         <ScrollAreaPrimitive.Content
           data-slot="scroll-area-content"
-          className={cn(!horizontal && "min-w-0!", contentClassName)}
+          className={cn(!horizontal && "w-full min-w-0!", contentClassName)}
         >
           {children}
         </ScrollAreaPrimitive.Content>

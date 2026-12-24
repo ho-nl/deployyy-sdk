@@ -57,7 +57,7 @@ export interface NavUserAction {
 }
 
 const ROW =
-  "flex h-8 items-center gap-2.5 rounded-option px-2 text-left text-sm text-foreground transition-colors duration-150 hover:bg-muted [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
+  "flex h-8 w-full items-center gap-2.5 rounded-option px-2 text-left text-sm text-foreground transition-colors duration-150 hover:bg-muted [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
 
 const HEADING = "px-2 py-1 text-xs font-medium text-muted-foreground"
 
@@ -197,7 +197,7 @@ export function NavUserMenu({
             <div className={HEADING}>Teams</div>
             <ScrollArea
               className="max-h-72"
-              viewportClassName="flex flex-col gap-0.5"
+              contentClassName="flex w-full flex-col gap-0.5"
             >
               {teams.map((team) => {
                 const active = team.slug === activeTeamSlug

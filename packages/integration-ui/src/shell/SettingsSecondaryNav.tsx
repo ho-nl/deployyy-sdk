@@ -126,7 +126,8 @@ export function SettingsSecondaryNav({
 
       <ScrollArea
         className="min-h-0 flex-1"
-        viewportClassName="flex flex-col gap-3 px-3 pb-3"
+        viewportClassName="px-3 pb-3"
+        contentClassName="flex w-full flex-col gap-3"
       >
         {filtered.length ? (
           filtered.map((group) => {
