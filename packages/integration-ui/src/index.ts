@@ -77,7 +77,6 @@ export {
   AccountNotificationsPage,
 } from "./pages/account/index.ts"
 export { TeamCreatePage } from "./pages/teams/index.ts"
-export { GraphQLExplorerPage } from "./pages/developers/index.ts"
 export { AdminBillingPage, AdminTeamsPage } from "./pages/admin/index.ts"
 export {
   ComponentsShowcasePage,
