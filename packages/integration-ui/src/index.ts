@@ -42,6 +42,12 @@ export {
   useHeaderTargets,
 } from "./shell/ConsolePanels.tsx"
 export { ConsoleTopbar, PageHeader } from "./shell/ConsoleTopbar.tsx"
+export { DetailLayout } from "./shell/DetailLayout.tsx"
+export {
+  LocationPart,
+  LocationPath,
+  PendingLabel,
+} from "./shell/LocationPath.tsx"
 export {
   Drawer,
   DrawerBody,

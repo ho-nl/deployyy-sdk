@@ -98,7 +98,7 @@ export function TeamAuditPage({ slug }: { slug: string }) {
   const team = data.team
   if (!team) {
     return (
-      <TeamPage width="large" title="Audit">
+      <TeamPage width="base" title="Audit">
         <Alert variant="destructive">
           <AlertTitle>Team not found</AlertTitle>
           <AlertDescription>
@@ -111,7 +111,7 @@ export function TeamAuditPage({ slug }: { slug: string }) {
 
   if (!team.actions.auditRead.allowed) {
     return (
-      <TeamPage width="large" title="Audit">
+      <TeamPage width="base" title="Audit">
         <Alert>
           <AlertTitle>Audit log unavailable</AlertTitle>
           <AlertDescription>
@@ -124,7 +124,7 @@ export function TeamAuditPage({ slug }: { slug: string }) {
   }
 
   return (
-    <TeamPage width="large" title="Audit">
+    <TeamPage width="base" title="Audit">
       <UrlFilters>
         <AuditTable teamKey={team} teamViews={teamViews} />
       </UrlFilters>
