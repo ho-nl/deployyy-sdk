@@ -6,7 +6,6 @@ import {
   PlayCircleIcon,
   ShieldCheckIcon,
 } from "lucide-react"
-import Link from "next/link"
 import { useMemo, useState } from "react"
 import { useLazyLoadQuery, useMutation } from "react-relay"
 
@@ -99,14 +98,13 @@ export function AdminTeamsPage({
                 </span>
               )}
               <div className="min-w-0">
-                {/* A path without a language: the app opens each team in the language of that team. */}
-                <Link
-                  prefetch={false}
+                {/* Without a language in the path, the app opens the team in its own language. The layout of each language needs a full load. */}
+                <a
                   href={href}
                   className="block truncate text-foreground after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                 >
                   {label}
-                </Link>
+                </a>
                 <div className="truncate font-mono text-xs text-muted-foreground">
                   /{original.slug}
                 </div>

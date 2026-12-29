@@ -346,7 +346,7 @@ export function NavUser({
   canCreateTeam?: boolean
   admin?: boolean
 }) {
-  // Paths without a language: the app opens each team in the language of that team.
+  const { languages } = useI18n()
   const router = useRouter()
   const { homeHref } = usePlatformApp()
   const [, startTransition] = useTransition()
@@ -363,7 +363,9 @@ export function NavUser({
 
   const pickTeam = (slug: string) => {
     const target = homeHref ? homeHref(slug) : `/${encodeURIComponent(slug)}`
-    startTransition(() => router.push(target))
+    // Without a language in the path, the app opens the team in its own language. The layout of each language needs a full load.
+    if (languages.length) window.location.assign(target)
+    else startTransition(() => router.push(target))
   }
 
   return (
