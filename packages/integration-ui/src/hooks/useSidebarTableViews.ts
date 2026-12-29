@@ -1,6 +1,7 @@
 "use client"
 
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname } from "@deployyy/ui/I18n"
+import { useSearchParams } from "next/navigation"
 import { useMemo } from "react"
 
 import {

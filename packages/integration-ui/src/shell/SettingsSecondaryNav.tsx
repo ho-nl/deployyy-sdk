@@ -1,12 +1,13 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@deployyy/ui/Link"
 import { ChevronLeftIcon, SearchIcon, XIcon } from "lucide-react"
 import * as React from "react"
 
 import { ScrollArea } from "@deployyy/ui/ScrollArea"
 import { SidebarSecondary, useSidebar } from "@deployyy/ui/Sidebar"
 import { cn } from "@deployyy/ui/lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 export interface SecondaryNavItem {
   label: string
@@ -26,7 +27,7 @@ export interface SecondaryNavGroup {
  * staggered item entrance (`--nav-index`) and a sticky footer slot.
  */
 export function SettingsSecondaryNav({
-  title = "Settings",
+  title: ownTitle,
   backHref,
   pathname,
   groups,
@@ -40,6 +41,8 @@ export function SettingsSecondaryNav({
   footer?: React.ReactNode
   onNavigate?: () => void
 }) {
+  const t = useT()
+  const title = ownTitle ?? t("Settings")
   const { setOpenMobile } = useSidebar()
   const [query, setQuery] = React.useState("")
   const needle = query.trim().toLowerCase()
@@ -71,7 +74,7 @@ export function SettingsSecondaryNav({
     [filtered, pathname]
   )
 
-  const searchLabel = `Search ${title.toLowerCase()}`
+  const searchLabel = t("Search {title}", { title: title.toLowerCase() })
   let itemIndex = 0
 
   return (
@@ -80,7 +83,7 @@ export function SettingsSecondaryNav({
         <Link
           prefetch={false}
           href={backHref}
-          aria-label={`Back from ${title}`}
+          aria-label={t("Back from {title}", { title })}
           data-testid="sidebar-secondary-back"
           onClick={() => {
             onNavigate?.()
@@ -91,7 +94,7 @@ export function SettingsSecondaryNav({
           <ChevronLeftIcon className="size-4 shrink-0 text-sidebar-muted-foreground transition-[transform,color] duration-300 ease-emphasized group-hover/back:-translate-x-0.5 group-hover/back:text-sidebar-accent-foreground motion-reduce:transition-none" />
           <span data-slot="sidebar-back-stage" aria-hidden="true">
             <span data-slot="sidebar-back-context">{title}</span>
-            <span data-slot="sidebar-back-label">Back</span>
+            <span data-slot="sidebar-back-label">{t("Back")}</span>
           </span>
         </Link>
       </div>
@@ -114,7 +117,7 @@ export function SettingsSecondaryNav({
           {query ? (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={t("Clear search")}
               onClick={() => setQuery("")}
               className="absolute right-1.5 flex size-5 items-center justify-center rounded text-sidebar-muted-foreground hover:text-sidebar-accent-foreground"
             >
@@ -196,7 +199,7 @@ export function SettingsSecondaryNav({
           })
         ) : (
           <p className="px-2.5 py-2 text-sm text-sidebar-muted-foreground">
-            No matching items
+            {t("No matching items")}
           </p>
         )}
       </ScrollArea>

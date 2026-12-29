@@ -1,3 +1,6 @@
+import type { Message } from "@deployyy/ui/I18n"
+import { translator, type Translate } from "@deployyy/ui/lib/translate"
+
 /** One locale on every machine, so the server and the browser format alike. */
 export const LOCALE = "en-GB"
 
@@ -71,13 +74,21 @@ export function relativeTimeFormatUnitAuto(seconds: number): {
 const WEEK = 7 * 86_400_000
 
 /** Relative within 7 days of `now` in short units, such as "12s ago", "3h ago" or "in 2d"; else, and without `now`, "14 Aug 2026". */
-export function dateText(date: Date, now: number | null, timeZone?: string): string {
+export function dateText(
+  date: Date,
+  now: number | null,
+  timeZone?: string,
+  { t, locale }: { t: Translate<Message>; locale: string } = {
+    t: translator({}),
+    locale: LOCALE,
+  }
+): string {
   const delta = now === null ? Infinity : date.getTime() - now
-  if (Math.abs(delta) >= WEEK) return dateTimeFormat({ dateStyle: "medium", timeZone }).format(date)
+  if (Math.abs(delta) >= WEEK) return dateTimeFormat({ dateStyle: "medium", timeZone }, locale).format(date)
   const { value, unit } = relativeTimeFormatUnitAuto(Math.trunc(delta / 1000))
-  if (value === 0) return "now"
-  const amount = numberFormat({ style: "unit", unit, unitDisplay: "narrow" }).format(
+  if (value === 0) return t("now")
+  const amount = numberFormat({ style: "unit", unit, unitDisplay: "narrow" }, locale).format(
     Math.abs(value)
   )
-  return value < 0 ? `${amount} ago` : `in ${amount}`
+  return t(value < 0 ? "{amount} ago" : "in {amount}", { amount })
 }

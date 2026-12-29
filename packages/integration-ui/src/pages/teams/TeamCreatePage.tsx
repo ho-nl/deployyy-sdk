@@ -12,6 +12,7 @@ import { Field, FieldDescription, FieldLabel } from "@deployyy/ui/Field"
 import { Input } from "@deployyy/ui/Input"
 import { SettingsCard } from "@deployyy/ui/SettingsCard"
 import { toast } from "@deployyy/ui/lib/toast"
+import { useT } from "@deployyy/ui/I18n"
 
 import { usePlatformApp } from "../../context/PlatformAppContext.tsx"
 import { ConsolePage } from "../../shell/ConsolePage.tsx"
@@ -23,6 +24,7 @@ import TeamCreateMutationNode, {
 } from "../../__generated__/TeamCreateMutation.graphql.ts"
 
 export function TeamCreatePage() {
+  const t = useT()
   const { homeHref, legalBaseUrl } = usePlatformApp()
   const { viewer } = useLazyLoadQuery<TeamCreateQuery>(
     TeamCreateQueryNode,
@@ -39,11 +41,11 @@ export function TeamCreatePage() {
   const creation = viewer?.teamCreation
   if (!creation) {
     return (
-      <ConsolePage width="small" title="Create team">
+      <ConsolePage width="small" title={t("Create team")}>
         <Alert>
-          <AlertTitle>Sign in required</AlertTitle>
+          <AlertTitle>{t("Sign in required")}</AlertTitle>
           <AlertDescription>
-            Sign in to create a new team.
+            {t("Sign in to create a new team.")}
           </AlertDescription>
         </Alert>
       </ConsolePage>
@@ -63,7 +65,7 @@ export function TeamCreatePage() {
       },
       onCompleted(resp, errors) {
         if (errors?.length) {
-          toast.error(errors[0]?.message ?? "Could not create team")
+          toast.error(errors[0]?.message ?? t("Could not create team"))
           return
         }
         const slug =
@@ -72,7 +74,7 @@ export function TeamCreatePage() {
         const target = homeHref
           ? homeHref(slug)
           : `/${encodeURIComponent(slug)}`
-        toast.success(`Team "${name.trim()}" created`)
+        toast.success(t("Team “{name}” created", { name: name.trim() }))
         window.location.href = refreshTeamsHref(target, slug)
       },
       onError: (err) => { toast.error(err.message) },
@@ -80,20 +82,20 @@ export function TeamCreatePage() {
   }
 
   return (
-    <ConsolePage width="small" title="Create team">
+    <ConsolePage width="small" title={t("Create team")}>
       {!creation.allowed ? (
         <Alert variant="warning">
-          <AlertTitle>Team creation unavailable</AlertTitle>
+          <AlertTitle>{t("Team creation unavailable")}</AlertTitle>
           <AlertDescription>
-            {creation.message || "You cannot create a new team right now."}
+            {creation.message || t("You cannot create a new team right now.")}
           </AlertDescription>
         </Alert>
       ) : null}
 
       <form onSubmit={handleSubmit}>
         <SettingsCard
-          title="New team"
-          description="Teams share members, billing, audit logs, and permissions across every Deployyy product."
+          title={t("New team")}
+          description={t("Teams share members, billing, audit logs, and permissions across every Deployyy product.")}
           action={
             <Button
               type="submit"
@@ -102,13 +104,13 @@ export function TeamCreatePage() {
               disabled={!creation.allowed || !name.trim() || !accepted}
             >
               <Building2Icon data-icon="inline-start" />
-              Create team
+              {t("Create team")}
             </Button>
           }
         >
           <div className="grid gap-4">
             <Field>
-              <FieldLabel htmlFor="new-team-name">Team name</FieldLabel>
+              <FieldLabel htmlFor="new-team-name">{t("Team name")}</FieldLabel>
               <Input
                 id="new-team-name"
                 required
@@ -118,14 +120,13 @@ export function TeamCreatePage() {
                 onChange={(e) => setName(e.target.value)}
               />
               <FieldDescription>
-                You can change the display name and URL slug anytime in team
-                settings.
+                {t("You can change the display name and URL slug anytime in team settings.")}
               </FieldDescription>
             </Field>
 
             <Field>
               <FieldLabel htmlFor="new-team-icon">
-                Icon URL (optional)
+                {t("Icon URL (optional)")}
               </FieldLabel>
               <Input
                 id="new-team-icon"
@@ -139,7 +140,9 @@ export function TeamCreatePage() {
 
             <div className="rounded-element border border-border bg-muted/40 p-3">
               <div className="mb-2 text-xs font-medium text-muted-foreground">
-                Legal documents (v{creation.legalVersion})
+                {t("Legal documents (v{version})", {
+                  version: creation.legalVersion,
+                })}
               </div>
               <ul className="mb-3 space-y-1.5">
                 {creation.documents.map((doc) => {
@@ -167,7 +170,7 @@ export function TeamCreatePage() {
                   onCheckedChange={(v) => setAccepted(Boolean(v))}
                 />
                 <span>
-                  I accept these agreements on behalf of the new team.
+                  {t("I accept these agreements on behalf of the new team.")}
                 </span>
               </label>
             </div>

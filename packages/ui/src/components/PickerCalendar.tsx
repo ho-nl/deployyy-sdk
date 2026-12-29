@@ -2,13 +2,19 @@
 
 import { DayPicker, type DayPickerProps } from "@daypicker/react"
 import styles from "@daypicker/react/style.module.css"
+import { nl } from "@daypicker/react/locale/nl"
+import { useT } from "@deployyy/ui/I18n"
 import { cn } from "../lib/utils"
+import { useLocale } from "./I18n"
 import pickerStyles from "./RangePicker.module.css"
 
 export function PickerCalendar(props: DayPickerProps) {
+  const t = useT()
+  const locale = useLocale()
   return (
     <DayPicker
-      aria-label="Calendar"
+      locale={locale === "nl-NL" ? nl : undefined}
+      aria-label={t("Calendar")}
       timeZone="UTC"
       weekStartsOn={1}
       navLayout="around"

@@ -1,6 +1,8 @@
 "use client"
 
-import Link from "next/link"
+import { numberFormat } from "../../intl/intl.ts"
+import { useLocale, useT } from "@deployyy/ui/I18n"
+import Link from "@deployyy/ui/Link"
 import { useSearchParams } from "next/navigation"
 import {
   CreditCardIcon,
@@ -40,19 +42,22 @@ type InvoiceRow = NonNullable<
   NonNullable<TeamInvoicesQuery["response"]["team"]>["lagoInvoices"]
 >["collection"][number]
 
-function money(amountCents: string | number, currency?: string | null): string {
+function money(
+  amountCents: string | number,
+  currency: string | null | undefined,
+  locale: string
+): string {
   const n = Number(amountCents)
   try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: currency || "EUR",
-    }).format((Number.isFinite(n) ? n : 0) / 100)
+    return numberFormat({ style: "currency", currency: currency || "EUR" }, locale).format((Number.isFinite(n) ? n : 0) / 100)
   } catch {
     return `${(n / 100).toFixed(2)} ${currency || "EUR"}`
   }
 }
 
 export function TeamInvoicesPage({ slug }: { slug: string }) {
+  const t = useT()
+  const locale = useLocale()
   const params = useSearchParams()
   const page = Math.max(1, Number(params.get("page") || 1) || 1)
 
@@ -69,11 +74,11 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
   const team = data.team
   if (!team) {
     return (
-      <TeamPage width="base" title="Invoices">
+      <TeamPage width="base" title={t("Invoices")}>
         <Alert variant="destructive">
-          <AlertTitle>Team not found</AlertTitle>
+          <AlertTitle>{t("Team not found")}</AlertTitle>
           <AlertDescription>
-            You do not have access to this team.
+            {t("You do not have access to this team.")}
           </AlertDescription>
         </Alert>
       </TeamPage>
@@ -87,8 +92,8 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
     () => [
       {
         id: "number",
-        header: "Invoice",
-        meta: { primary: true, filter: "text", filterLabel: "Search invoices" },
+        header: t("Invoice"),
+        meta: { primary: true, filter: "text", filterLabel: t("Search invoices") },
         accessorFn: (row) => row.number,
         cell: ({ row: { original } }) => (
           <Link
@@ -101,7 +106,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
       },
       {
         id: "issuingDate",
-        header: "Issued",
+        header: t("Issued"),
         cell: ({ row: { original } }) => (
           <span className="text-xs text-muted-foreground">
             <DateFormat date={original.issuingDate} />
@@ -110,7 +115,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
       },
       {
         id: "paymentStatus",
-        header: "Status",
+        header: t("Status"),
         cell: ({ row: { original } }) => (
           <Badge
             variant={
@@ -121,17 +126,19 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
                   : "warning"
             }
           >
-            {original.paymentOverdue ? "Overdue" : original.paymentStatus}
+            {original.paymentOverdue
+              ? t("Overdue")
+              : t.message(original.paymentStatus)}
           </Badge>
         ),
       },
       {
         id: "totalAmountCents",
-        header: "Total",
+        header: t("Total"),
         meta: { numeric: true },
         cell: ({ row: { original } }) => (
           <span className="font-mono text-xs">
-            {money(original.totalAmountCents, original.currency)}
+            {money(original.totalAmountCents, original.currency, locale)}
           </span>
         ),
       },
@@ -159,7 +166,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
                     },
                     onCompleted(resp, errors) {
                       if (errors?.length) {
-                        toast.error(errors[0]?.message ?? "Payment failed")
+                        toast.error(errors[0]?.message ?? t("Payment failed"))
                         return
                       }
                       const url = resp.teamBillingInvoicePay.url
@@ -167,7 +174,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
                       else
                         toast.error(
                           resp.teamBillingInvoicePay.message ||
-                            "Payment checkout unavailable"
+                            t("Payment checkout unavailable")
                         )
                     },
                     onError: (e) => { toast.error(e.message) },
@@ -175,7 +182,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
                 }
               >
                 <CreditCardIcon data-icon="inline-start" />
-                Pay
+                {t("Pay")}
               </Button>
             ) : null}
             {original.fileUrl ? (
@@ -200,8 +207,8 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
   return (
     <TeamPage
       width="base"
-      title="Invoices"
-      parentCrumb={{ href: teamBillingHref(team.slug), label: "Billing" }}
+      title={t("Invoices")}
+      parentCrumb={{ href: teamBillingHref(team.slug), label: t("Billing") }}
     >
       <DataTable
         id="team-invoices"
@@ -209,7 +216,7 @@ export function TeamInvoicesPage({ slug }: { slug: string }) {
         data={invoices}
         getRowId={(row) => row.lagoId}
         rowClassName="relative cursor-pointer"
-        emptyLabel="No invoices yet"
+        emptyLabel={t("No invoices yet")}
         testId="invoices-table"
       />
     </TeamPage>
@@ -223,6 +230,8 @@ export function TeamInvoiceDetailPage({
   slug: string
   invoiceId: string
 }) {
+  const t = useT()
+  const locale = useLocale()
   const data = useLazyLoadQuery<TeamInvoiceDetailQuery>(
     TeamInvoiceDetailQueryNode,
     { slug, invoiceId },
@@ -238,13 +247,13 @@ export function TeamInvoiceDetailPage({
     return (
       <TeamPage
         width="small"
-        title="Invoice"
+        title={t("Invoice")}
         backHref={teamInvoicesHref(slug)}
       >
         <Alert variant="destructive">
-          <AlertTitle>Invoice not found</AlertTitle>
+          <AlertTitle>{t("Invoice not found")}</AlertTitle>
           <AlertDescription>
-            This invoice does not exist or belongs to another team.
+            {t("This invoice does not exist or belongs to another team.")}
           </AlertDescription>
         </Alert>
       </TeamPage>
@@ -256,7 +265,7 @@ export function TeamInvoiceDetailPage({
       width="small"
       title={invoice.number}
       backHref={teamInvoicesHref(team.slug)}
-      parentCrumb={{ href: teamInvoicesHref(team.slug), label: "Invoices" }}
+      parentCrumb={{ href: teamInvoicesHref(team.slug), label: t("Invoices") }}
       actions={
         <div className="flex items-center gap-2">
           {invoice.paymentStatus !== "succeeded" &&
@@ -276,7 +285,7 @@ export function TeamInvoiceDetailPage({
                   },
                   onCompleted(resp, errors) {
                     if (errors?.length) {
-                      toast.error(errors[0]?.message ?? "Payment failed")
+                      toast.error(errors[0]?.message ?? t("Payment failed"))
                       return
                     }
                     const url = resp.teamBillingInvoicePay.url
@@ -287,7 +296,9 @@ export function TeamInvoiceDetailPage({
               }
             >
               <CreditCardIcon data-icon="inline-start" />
-              Pay {money(invoice.totalDueAmountCents, invoice.currency)}
+              {t("Pay {amount}", {
+                amount: money(invoice.totalDueAmountCents, invoice.currency, locale),
+              })}
             </Button>
           ) : null}
           {invoice.fileUrl ? (
@@ -299,14 +310,14 @@ export function TeamInvoiceDetailPage({
               }
             >
               <ExternalLinkIcon data-icon="inline-start" />
-              Download PDF
+              {t("Download PDF")}
             </ButtonLink>
           ) : null}
         </div>
       }
     >
       <SettingsCard
-        title={`Invoice ${invoice.number}`}
+        title={t("Invoice {number}", { number: invoice.number })}
         badge={
           <Badge
             variant={
@@ -317,40 +328,42 @@ export function TeamInvoiceDetailPage({
                   : "warning"
             }
           >
-            {invoice.paymentOverdue ? "Overdue" : invoice.paymentStatus}
+            {invoice.paymentOverdue
+              ? t("Overdue")
+              : t.message(invoice.paymentStatus)}
           </Badge>
         }
       >
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <dt className="text-xs text-muted-foreground">Issued</dt>
+            <dt className="text-xs text-muted-foreground">{t("Issued")}</dt>
             <dd>
               <DateFormat date={invoice.issuingDate} />
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Due date</dt>
+            <dt className="text-xs text-muted-foreground">{t("Due date")}</dt>
             <dd>
               <DateFormat date={invoice.paymentDueDate} />
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Subtotal (ex. tax)</dt>
+            <dt className="text-xs text-muted-foreground">{t("Subtotal (ex. tax)")}</dt>
             <dd className="font-mono">
-              {money(invoice.subTotalExcludingTaxesAmountCents, invoice.currency)}
+              {money(invoice.subTotalExcludingTaxesAmountCents, invoice.currency, locale)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Total</dt>
+            <dt className="text-xs text-muted-foreground">{t("Total")}</dt>
             <dd className="font-mono font-semibold">
-              {money(invoice.totalAmountCents, invoice.currency)}
+              {money(invoice.totalAmountCents, invoice.currency, locale)}
             </dd>
           </div>
         </dl>
       </SettingsCard>
 
       {invoice.fees && invoice.fees.length > 0 ? (
-        <SettingsCard title="Line items">
+        <SettingsCard title={t("Line items")}>
           <ul className="divide-y divide-border-secondary text-sm">
             {invoice.fees.map((fee, idx) => (
               <li
@@ -362,11 +375,13 @@ export function TeamInvoiceDetailPage({
                     {fee.invoiceDisplayName || fee.itemName}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {fee.units} unit{fee.units === 1 ? "" : "s"}
+                    {t(Number(fee.units) === 1 ? "{count} unit" : "{count} units", {
+                      count: fee.units,
+                    })}
                   </div>
                 </div>
                 <span className="font-mono text-xs font-medium">
-                  {money(fee.amountCents, invoice.currency)}
+                  {money(fee.amountCents, invoice.currency, locale)}
                 </span>
               </li>
             ))}

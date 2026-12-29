@@ -42,6 +42,7 @@ import { Input } from "@deployyy/ui/Input"
 import { SettingsCard } from "@deployyy/ui/SettingsCard"
 import { Switch } from "@deployyy/ui/Switch"
 import { toast } from "@deployyy/ui/lib/toast"
+import { useT } from "@deployyy/ui/I18n"
 
 import { ACCOUNT_AUTH_HREF } from "../../context/PlatformAppContext.tsx"
 import { DateFormat } from "../../intl/DateTimeFormat.tsx"
@@ -103,6 +104,7 @@ function uint8ArrayToBase64Url(buffer: ArrayBuffer): string {
 }
 
 export function AccountAuthenticationPage() {
+  const t = useT()
   const [fetchKey, setFetchKey] = useState(0)
   const { viewer } = useLazyLoadQuery<AccountAuthQuery>(
     AccountAuthQueryNode,
@@ -194,12 +196,11 @@ export function AccountAuthenticationPage() {
 
   if (!viewer || !security) {
     return (
-      <AccountPage width="small" title="Authentication">
+      <AccountPage width="small" title={t("Authentication")}>
         <Alert>
-          <AlertTitle>Sign in required</AlertTitle>
+          <AlertTitle>{t("Sign in required")}</AlertTitle>
           <AlertDescription>
-            Sign in to manage passwords, passkeys, and two-factor
-            authentication.
+            {t("Sign in to manage passwords, passkeys, and two-factor authentication.")}
           </AlertDescription>
         </Alert>
       </AccountPage>
@@ -221,7 +222,7 @@ export function AccountAuthenticationPage() {
       variables: { input: {} },
       onCompleted(resp, errors) {
         if (errors?.length) {
-          toast.error(errors[0]?.message ?? "Could not start passkey setup")
+          toast.error(errors[0]?.message ?? t("Could not start passkey setup"))
           return
         }
         void (async () => {
@@ -248,7 +249,7 @@ export function AccountAuthenticationPage() {
               publicKey,
             })) as PublicKeyCredential | null
             if (!cred) {
-              toast.error("Passkey registration was cancelled")
+              toast.error(t("Passkey registration was cancelled"))
               return
             }
             const attestation =
@@ -270,18 +271,18 @@ export function AccountAuthenticationPage() {
               variables: {
                 input: {
                   passkeyId: resp.viewerPasskeyStart.passkeyId,
-                  name: passkeyName.trim() || "Passkey",
+                  name: passkeyName.trim() || t("Passkey"),
                   credential,
                 },
               },
               onCompleted(_r, verifyErrors) {
                 if (verifyErrors?.length) {
                   toast.error(
-                    verifyErrors[0]?.message ?? "Passkey verification failed"
+                    verifyErrors[0]?.message ?? t("Passkey verification failed")
                   )
                   return
                 }
-                toast.success("Passkey added")
+                toast.success(t("Passkey added"))
                 setPasskeyDialogOpen(false)
                 setPasskeyName("")
                 setFetchKey((k) => k + 1)
@@ -292,7 +293,7 @@ export function AccountAuthenticationPage() {
             })
           } catch (err) {
             toast.error(
-              err instanceof Error ? err.message : "Passkey creation failed"
+              err instanceof Error ? err.message : t("Passkey creation failed")
             )
           }
         })()
@@ -302,10 +303,10 @@ export function AccountAuthenticationPage() {
   }
 
   return (
-    <AccountPage width="small" title="Authentication">
+    <AccountPage width="small" title={t("Authentication")}>
       <SettingsCard
-        title="Passkeys"
-        description="Sign in without a password using Touch ID, Face ID, or a hardware security key."
+        title={t("Passkeys")}
+        description={t("Sign in without a password using Touch ID, Face ID, or a hardware security key.")}
         headerAction={
           passkeys.length > 0 ? (
             <Button
@@ -314,14 +315,14 @@ export function AccountAuthenticationPage() {
               disabled={!viewer.actions.passkeyCreate?.allowed || !passkeySupported}
               title={
                 !passkeySupported
-                  ? "This browser does not support WebAuthn Related Origins on this domain."
+                  ? t("This browser does not support WebAuthn Related Origins on this domain.")
                   : (viewer.actions.passkeyCreate?.message ?? undefined)
               }
               onClick={() => setPasskeyDialogOpen(true)}
               data-testid="passkey-add"
             >
               <PlusIcon data-icon="inline-start" />
-              Add passkey
+              {t("Add passkey")}
             </Button>
           ) : undefined
         }
@@ -342,16 +343,16 @@ export function AccountAuthenticationPage() {
                   size="icon-sm"
                   variant="ghost"
                   disabled={!pk.actions.remove?.allowed}
-                  aria-label={`Remove ${pk.name}`}
+                  aria-label={t("Remove {name}", { name: pk.name })}
                   onClick={() =>
                     commitPasskeyRemove({
                       variables: { input: { id: pk.id } },
                       onCompleted(_r, errors) {
                         if (errors?.length) {
-                          toast.error(errors[0]?.message ?? "Could not remove")
+                          toast.error(errors[0]?.message ?? t("Could not remove"))
                           return
                         }
-                        toast.success(`Removed passkey "${pk.name}"`)
+                        toast.success(t("Removed passkey “{name}”", { name: pk.name }))
                         setFetchKey((k) => k + 1)
                       },
                       onError: (e) => { toast.error(e.message) },
@@ -366,8 +367,8 @@ export function AccountAuthenticationPage() {
         ) : (
           <EmptyState
             graphic={<FingerprintIcon aria-hidden />}
-            heading="No passkeys"
-            subheading="Passkeys work seamlessly across every Deployyy app."
+            heading={t("No passkeys")}
+            subheading={t("Passkeys work seamlessly across every Deployyy app.")}
             primaryAction={
               <Button
                 size="sm"
@@ -376,14 +377,14 @@ export function AccountAuthenticationPage() {
                 }
                 title={
                   !passkeySupported
-                    ? "This browser does not support WebAuthn Related Origins on this domain."
+                    ? t("This browser does not support WebAuthn Related Origins on this domain.")
                     : (viewer.actions.passkeyCreate?.message ?? undefined)
                 }
                 onClick={() => setPasskeyDialogOpen(true)}
                 data-testid="passkey-add"
               >
                 <PlusIcon data-icon="inline-start" />
-                Add passkey
+                {t("Add passkey")}
               </Button>
             }
           />
@@ -391,8 +392,8 @@ export function AccountAuthenticationPage() {
       </SettingsCard>
 
       <SettingsCard
-        title="Two-factor authentication"
-        description="Protect your account with an authenticator app or one-time email codes."
+        title={t("Two-factor authentication")}
+        description={t("Protect your account with an authenticator app or one-time email codes.")}
         data-testid="account-factors"
       >
         <div className="divide-y divide-border-secondary">
@@ -401,17 +402,16 @@ export function AccountAuthenticationPage() {
               <SmartphoneIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
               <div>
                 <div className="flex items-center gap-2 text-sm font-medium">
-                  Authenticator app (TOTP)
+                  {t("Authenticator app (TOTP)")}
                   {security.totpEnabled ? (
                     <Badge variant="secondary">
                       <CheckCircle2Icon data-icon="inline-start" />
-                      Enabled
+                      {t("Enabled")}
                     </Badge>
                   ) : null}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Use 1Password, Google Authenticator, or Authy to generate
-                  6-digit codes.
+                  {t("Use 1Password, Google Authenticator, or Authy to generate 6-digit codes.")}
                 </p>
               </div>
             </div>
@@ -426,17 +426,17 @@ export function AccountAuthenticationPage() {
                     variables: { input: {} },
                     onCompleted(_r, errors) {
                       if (errors?.length) {
-                        toast.error(errors[0]?.message ?? "Could not disable TOTP")
+                        toast.error(errors[0]?.message ?? t("Could not disable TOTP"))
                         return
                       }
-                      toast.success("Authenticator app removed")
+                      toast.success(t("Authenticator app removed"))
                       setFetchKey((k) => k + 1)
                     },
                     onError: (e) => { toast.error(e.message) },
                   })
                 }
               >
-                Remove
+                {t("Remove")}
               </Button>
             ) : (
               <Button
@@ -449,7 +449,7 @@ export function AccountAuthenticationPage() {
                     variables: { input: {} },
                     onCompleted(resp, errors) {
                       if (errors?.length) {
-                        toast.error(errors[0]?.message ?? "Could not start TOTP")
+                        toast.error(errors[0]?.message ?? t("Could not start TOTP"))
                         return
                       }
                       setTotpCode("")
@@ -459,7 +459,7 @@ export function AccountAuthenticationPage() {
                   })
                 }
               >
-                Set up
+                {t("Set up")}
               </Button>
             )}
           </div>
@@ -468,11 +468,11 @@ export function AccountAuthenticationPage() {
             <div className="flex items-start gap-3">
               <MailIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
               <div>
-                <div className="text-sm font-medium">Email one-time codes</div>
+                <div className="text-sm font-medium">{t("Email one-time codes")}</div>
                 <p className="text-xs text-muted-foreground">
-                  Send a verification code to{" "}
-                  {viewer.human?.email?.email || "your verified email"} at
-                  sign-in.
+                  {t("Send a verification code to {email} at sign-in.", {
+                  email: viewer.human?.email?.email || t("your verified email"),
+                })}
                 </p>
               </div>
             </div>
@@ -491,10 +491,10 @@ export function AccountAuthenticationPage() {
                     variables: { input: {} },
                     onCompleted(_r, errors) {
                       if (errors?.length) {
-                        toast.error(errors[0]?.message ?? "Could not enable email OTP")
+                        toast.error(errors[0]?.message ?? t("Could not enable email OTP"))
                         return
                       }
-                      toast.success("Email OTP enabled")
+                      toast.success(t("Email OTP enabled"))
                       setFetchKey((k) => k + 1)
                     },
                     onError: (e) => { toast.error(e.message) },
@@ -504,28 +504,28 @@ export function AccountAuthenticationPage() {
                     variables: { input: {} },
                     onCompleted(_r, errors) {
                       if (errors?.length) {
-                        toast.error(errors[0]?.message ?? "Could not disable email OTP")
+                        toast.error(errors[0]?.message ?? t("Could not disable email OTP"))
                         return
                       }
-                      toast.success("Email OTP disabled")
+                      toast.success(t("Email OTP disabled"))
                       setFetchKey((k) => k + 1)
                     },
                     onError: (e) => { toast.error(e.message) },
                   })
                 }
               }}
-              aria-label="Email one-time codes"
+              aria-label={t("Email one-time codes")}
             />
           </div>
         </div>
       </SettingsCard>
 
       <SettingsCard
-        title="Password"
+        title={t("Password")}
         description={
           security.passwordSet
-            ? "Change your Deployyy password."
-            : "Set a password in addition to your linked accounts."
+            ? t("Change your Deployyy password.")
+            : t("Set a password in addition to your linked accounts.")
         }
         action={
           <Button
@@ -546,27 +546,27 @@ export function AccountAuthenticationPage() {
                 },
                 onCompleted(_r, errors) {
                   if (errors?.length) {
-                    toast.error(errors[0]?.message ?? "Password update failed")
+                    toast.error(errors[0]?.message ?? t("Password update failed"))
                     return
                   }
                   setCurrentPassword("")
                   setNewPassword("")
                   setConfirmPassword("")
-                  toast.success("Password updated")
+                  toast.success(t("Password updated"))
                 },
                 onError: (e) => { toast.error(e.message) },
               })
             }
           >
             <KeyRoundIcon data-icon="inline-start" />
-            {security.passwordSet ? "Update password" : "Set password"}
+            {security.passwordSet ? t("Update password") : t("Set password")}
           </Button>
         }
       >
         <div className="grid gap-3">
           {security.passwordSet ? (
             <Field>
-              <FieldLabel htmlFor="pw-current">Current password</FieldLabel>
+              <FieldLabel htmlFor="pw-current">{t("Current password")}</FieldLabel>
               <Input
                 id="pw-current"
                 type="password"
@@ -578,7 +578,7 @@ export function AccountAuthenticationPage() {
           ) : null}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="pw-new">New password</FieldLabel>
+              <FieldLabel htmlFor="pw-new">{t("New password")}</FieldLabel>
               <Input
                 id="pw-new"
                 type="password"
@@ -588,7 +588,7 @@ export function AccountAuthenticationPage() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="pw-confirm">Confirm password</FieldLabel>
+              <FieldLabel htmlFor="pw-confirm">{t("Confirm password")}</FieldLabel>
               <Input
                 id="pw-confirm"
                 type="password"
@@ -602,8 +602,8 @@ export function AccountAuthenticationPage() {
       </SettingsCard>
 
       <SettingsCard
-        title="Linked accounts"
-        description="External identity providers linked to your Deployyy account."
+        title={t("Linked accounts")}
+        description={t("External identity providers linked to your Deployyy account.")}
       >
         <div className="grid gap-3">
           {linkedAccounts.length > 0 ? (
@@ -616,7 +616,7 @@ export function AccountAuthenticationPage() {
                   <div className="flex items-center gap-2.5 text-sm">
                     <Link2Icon className="size-4 text-muted-foreground" />
                     <span className="font-medium">
-                      {link.provider?.name || "External provider"}
+                      {link.provider?.name || t("External provider")}
                     </span>
                     {link.userName ? (
                       <span className="text-xs text-muted-foreground">
@@ -633,17 +633,17 @@ export function AccountAuthenticationPage() {
                         variables: { input: { id: link.id } },
                         onCompleted(_r, errors) {
                           if (errors?.length) {
-                            toast.error(errors[0]?.message ?? "Could not unlink")
+                            toast.error(errors[0]?.message ?? t("Could not unlink"))
                             return
                           }
-                          toast.success("Account unlinked")
+                          toast.success(t("Account unlinked"))
                           setFetchKey((k) => k + 1)
                         },
                         onError: (e) => { toast.error(e.message) },
                       })
                     }
                   >
-                    Unlink
+                    {t("Unlink")}
                   </Button>
                 </li>
               ))}
@@ -671,7 +671,7 @@ export function AccountAuthenticationPage() {
                       onCompleted(resp, errors) {
                         if (errors?.length) {
                           toast.error(
-                            errors[0]?.message ?? "Could not start linking"
+                            errors[0]?.message ?? t("Could not start linking")
                           )
                           return
                         }
@@ -684,7 +684,7 @@ export function AccountAuthenticationPage() {
                   }
                 >
                   <PlusIcon data-icon="inline-start" />
-                  Link {idp.name}
+                  {t("Link {name}", { name: idp.name })}
                 </Button>
               ))}
             </div>
@@ -694,8 +694,8 @@ export function AccountAuthenticationPage() {
 
       {sessions.length > 0 ? (
         <SettingsCard
-          title="Active sessions"
-          description="Active Zitadel sessions signed into your account."
+          title={t("Active sessions")}
+          description={t("Active Zitadel sessions signed into your account.")}
         >
           <ul className="divide-y divide-border-secondary">
             {sessions.map((s) => (
@@ -709,7 +709,7 @@ export function AccountAuthenticationPage() {
                     <div className="truncate font-mono text-xs">{s.id}</div>
                     {s.createdAt ? (
                       <div className="text-xs text-muted-foreground">
-                        Signed in <DateFormat date={s.createdAt} />
+                        {t("Signed in {date}", { date: <DateFormat date={s.createdAt} /> })}
                       </div>
                     ) : null}
                   </div>
@@ -723,17 +723,17 @@ export function AccountAuthenticationPage() {
                       variables: { input: { id: s.id } },
                       onCompleted(_r, errors) {
                         if (errors?.length) {
-                          toast.error(errors[0]?.message ?? "Could not revoke")
+                          toast.error(errors[0]?.message ?? t("Could not revoke"))
                           return
                         }
-                        toast.success("Session revoked")
+                        toast.success(t("Session revoked"))
                         setFetchKey((k) => k + 1)
                       },
                       onError: (e) => { toast.error(e.message) },
                     })
                   }
                 >
-                  Revoke
+                  {t("Revoke")}
                 </Button>
               </li>
             ))}
@@ -744,11 +744,11 @@ export function AccountAuthenticationPage() {
       <Dialog open={passkeyDialogOpen} onOpenChange={setPasskeyDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle icon={FingerprintIcon}>Add a passkey</DialogTitle>
+            <DialogTitle icon={FingerprintIcon}>{t("Add a passkey")}</DialogTitle>
           </DialogHeader>
           <FieldVariant value="pill">
             <Field>
-              <FieldLabel htmlFor="pk-name">Passkey name</FieldLabel>
+              <FieldLabel htmlFor="pk-name">{t("Passkey name")}</FieldLabel>
               <Input
                 id="pk-name"
                 placeholder="MacBook Pro Touch ID"
@@ -762,14 +762,14 @@ export function AccountAuthenticationPage() {
               variant="outline"
               onClick={() => setPasskeyDialogOpen(false)}
             >
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               loading={startingPasskey || verifyingPasskey}
               onClick={handleEnrollPasskey}
             >
               <FingerprintIcon data-icon="inline-start" />
-              Continue with passkey
+              {t("Continue with passkey")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -787,7 +787,7 @@ export function AccountAuthenticationPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle icon={ShieldCheckIcon}>
-              Set up authenticator app
+              {t("Set up authenticator app")}
             </DialogTitle>
           </DialogHeader>
           {totpSetup ? (
@@ -813,12 +813,12 @@ export function AccountAuthenticationPage() {
                 />
                 <div className="flex items-center justify-between gap-2 rounded-element border border-border bg-muted/50 px-3 py-2 font-mono text-xs">
                   <span className="truncate">{totpSetup.secret}</span>
-                  <CopyButton text={totpSetup.secret} label="TOTP secret" />
+                  <CopyButton text={totpSetup.secret} label={t("TOTP secret")} />
                 </div>
                 <TextField
                   control={totpForm.control}
                   name="code"
-                  label="6-digit code"
+                  label={t("6-digit code")}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   placeholder="123456"
@@ -826,7 +826,7 @@ export function AccountAuthenticationPage() {
                   rules={{
                     validate: (value) =>
                       String(value).trim().length >= 6 ||
-                      "Enter the 6-digit code",
+                      t("Enter the 6-digit code"),
                   }}
                 />
                 <DialogFormFooter
@@ -834,7 +834,7 @@ export function AccountAuthenticationPage() {
                   submit={
                     <SubmitButton control={totpForm.control}>
                       <ShieldCheckIcon data-icon="inline-start" />
-                      Verify & enable
+                      {t("Verify & enable")}
                     </SubmitButton>
                   }
                 />
@@ -846,7 +846,7 @@ export function AccountAuthenticationPage() {
 
       <FormErrorSnackbar control={totpForm.control} />
       <FormSuccessSnackbar control={totpForm.control}>
-        Authenticator app enabled
+        {t("Authenticator app enabled")}
       </FormSuccessSnackbar>
     </AccountPage>
   )

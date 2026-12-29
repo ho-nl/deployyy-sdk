@@ -1,6 +1,6 @@
 "use client"
 
-import { useRouter } from "next/navigation"
+import { useRouter, useT } from "@deployyy/ui/I18n"
 import {
   CheckCircle2Icon,
   DownloadIcon,
@@ -69,6 +69,7 @@ export function TeamSettingsPage({
   slug: string
   extraSections?: ReactNode
 }) {
+  const t = useT()
   const router = useRouter()
   const { legalBaseUrl } = usePlatformApp()
   const data = useLazyLoadQuery<TeamSettingsQuery>(
@@ -119,11 +120,11 @@ export function TeamSettingsPage({
 
   if (!team) {
     return (
-      <TeamPage width="small" title="Settings">
+      <TeamPage width="small" title={t("Settings")}>
         <Alert variant="destructive">
-          <AlertTitle>Team not found</AlertTitle>
+          <AlertTitle>{t("Team not found")}</AlertTitle>
           <AlertDescription>
-            You do not have access to this team or it no longer exists.
+            {t("You do not have access to this team or it no longer exists.")}
           </AlertDescription>
         </Alert>
       </TeamPage>
@@ -160,10 +161,10 @@ export function TeamSettingsPage({
       },
       onCompleted(resp, errors) {
         if (errors?.length) {
-          toast.error(errors[0]?.message ?? "Failed to save team settings")
+          toast.error(errors[0]?.message ?? t("Failed to save team settings"))
           return
         }
-        toast.success("Team settings saved")
+        toast.success(t("Team settings saved"))
         const nextSlug = resp.teamUpdate.team?.slug
         if (nextSlug && nextSlug !== slug) {
           router.replace(teamSettingsHref(nextSlug))
@@ -182,7 +183,7 @@ export function TeamSettingsPage({
         `/api/team/export.json?teamId=${encodeURIComponent(team.id)}`
       )
       if (!res.ok) {
-        throw new Error(`Export failed (HTTP ${res.status})`)
+        throw new Error(t("Export failed (HTTP {status})", { status: res.status }))
       }
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
@@ -191,9 +192,9 @@ export function TeamSettingsPage({
       a.download = `${team.slug}-export.json`
       a.click()
       URL.revokeObjectURL(url)
-      toast.success("Downloaded team export")
+      toast.success(t("Downloaded team export"))
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Team export failed")
+      toast.error(err instanceof Error ? err.message : t("Team export failed"))
     } finally {
       setExporting(false)
     }
@@ -202,12 +203,12 @@ export function TeamSettingsPage({
   const saveBar = changed ? (
     <div
       role="region"
-      aria-label="Unsaved changes"
+      aria-label={t("Unsaved changes")}
       data-testid="save-bar"
       className="dark flex items-center gap-2 rounded-container bg-popover px-3 py-1.5 text-sm text-popover-foreground shadow-lg ring-1 ring-white/10"
     >
       <span className="pr-2 font-medium whitespace-nowrap">
-        Unsaved changes
+        {t("Unsaved changes")}
       </span>
       <Button
         type="button"
@@ -216,7 +217,7 @@ export function TeamSettingsPage({
         disabled={updating}
         onClick={discard}
       >
-        Discard
+        {t("Discard")}
       </Button>
       <Button
         type="button"
@@ -226,24 +227,28 @@ export function TeamSettingsPage({
         title={team.actions.update.message ?? undefined}
         onClick={save}
       >
-        Save
+        {t("Save")}
       </Button>
     </div>
   ) : null
 
   return (
-    <TeamPage width="small" title="Settings" saveBar={saveBar}>
+    <TeamPage width="small" title={t("Settings")} saveBar={saveBar}>
       {team.deletion.requestedAt ? (
         <Alert variant="destructive">
-          <AlertTitle>Team scheduled for deletion</AlertTitle>
+          <AlertTitle>{t("Team scheduled for deletion")}</AlertTitle>
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
             <span>
               {team.deletion.message ||
-                `Permanent deletion follows after ${team.deletion.graceDays} days.`}
+                t("Permanent deletion follows after {days} days.", {
+                  days: team.deletion.graceDays,
+                })}
               {team.deletion.hardDeleteAfter ? (
                 <>
                   {" "}
-                  Scheduled for <DateFormat date={team.deletion.hardDeleteAfter} />.
+                  {t("Scheduled for {date}.", {
+                    date: <DateFormat date={team.deletion.hardDeleteAfter} />,
+                  })}
                 </>
               ) : null}
             </span>
@@ -257,17 +262,17 @@ export function TeamSettingsPage({
                     variables: { input: { teamId: team.id } },
                     onCompleted(_r, errors) {
                       if (errors?.length) {
-                        toast.error(errors[0]?.message ?? "Could not cancel deletion")
+                        toast.error(errors[0]?.message ?? t("Could not cancel deletion"))
                         return
                       }
-                      toast.success("Team deletion cancelled")
+                      toast.success(t("Team deletion cancelled"))
                     },
                     onError: (e) => { toast.error(e.message) },
                   })
                 }
               >
                 <Undo2Icon data-icon="inline-start" />
-                Cancel deletion
+                {t("Cancel deletion")}
               </Button>
             ) : null}
           </AlertDescription>
@@ -275,8 +280,8 @@ export function TeamSettingsPage({
       ) : null}
 
       <SettingsCard
-        title="Team identity"
-        description="Name, URL address, and icon shared across every Deployyy product."
+        title={t("Team identity")}
+        description={t("Name, URL address, and icon shared across every Deployyy product.")}
       >
         <div className="grid gap-4">
           <div className="flex items-center gap-3">
@@ -302,7 +307,7 @@ export function TeamSettingsPage({
           </div>
 
           <Field>
-            <FieldLabel htmlFor="team-display-name">Display name</FieldLabel>
+            <FieldLabel htmlFor="team-display-name">{t("Display name")}</FieldLabel>
             <Input
               id="team-display-name"
               value={displayName}
@@ -312,7 +317,7 @@ export function TeamSettingsPage({
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="team-slug">URL slug</FieldLabel>
+            <FieldLabel htmlFor="team-slug">{t("URL slug")}</FieldLabel>
             <Input
               id="team-slug"
               value={teamSlug}
@@ -321,13 +326,12 @@ export function TeamSettingsPage({
               className="font-mono"
             />
             <FieldDescription>
-              Used in URLs across all Deployyy products. Changing it redirects
-              saved links automatically.
+              {t("Used in URLs across all Deployyy products. Changing it redirects saved links automatically.")}
             </FieldDescription>
           </Field>
 
           <Field>
-            <FieldLabel htmlFor="team-icon-url">Icon URL</FieldLabel>
+            <FieldLabel htmlFor="team-icon-url">{t("Icon URL")}</FieldLabel>
             <Input
               id="team-icon-url"
               type="url"
@@ -341,19 +345,18 @@ export function TeamSettingsPage({
       </SettingsCard>
 
       <SettingsCard
-        title="Security"
-        description="Require every member of this team to sign in with multi-factor authentication."
+        title={t("Security")}
+        description={t("Require every member of this team to sign in with multi-factor authentication.")}
       >
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <ShieldCheckIcon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
             <div>
               <div className="text-sm font-medium">
-                Require two-factor authentication
+                {t("Require two-factor authentication")}
               </div>
               <p className="text-xs text-muted-foreground">
-                Members without a second factor will be prompted to enroll
-                passkeys or an authenticator app before accessing this team.
+                {t("Members without a second factor will be prompted to enroll passkeys or an authenticator app before accessing this team.")}
               </p>
             </div>
           </div>
@@ -361,15 +364,15 @@ export function TeamSettingsPage({
             checked={requireMfa}
             disabled={!canUpdate}
             onCheckedChange={setRequireMfa}
-            aria-label="Require two-factor authentication"
+            aria-label={t("Require two-factor authentication")}
           />
         </div>
       </SettingsCard>
 
       {team.legal ? (
         <SettingsCard
-          title="Legal agreements"
-          description="Platform terms and data processing agreements for this team."
+          title={t("Legal agreements")}
+          description={t("Platform terms and data processing agreements for this team.")}
           action={
             team.legal.required && team.actions.acceptLegal.allowed ? (
               <Button
@@ -385,16 +388,16 @@ export function TeamSettingsPage({
                     },
                     onCompleted(_r, errors) {
                       if (errors?.length) {
-                        toast.error(errors[0]?.message ?? "Failed to accept legal terms")
+                        toast.error(errors[0]?.message ?? t("Failed to accept legal terms"))
                         return
                       }
-                      toast.success("Legal terms accepted")
+                      toast.success(t("Legal terms accepted"))
                     },
                     onError: (e) => { toast.error(e.message) },
                   })
                 }
               >
-                Accept version {team.legal.current}
+                {t("Accept version {version}", { version: team.legal.current })}
               </Button>
             ) : undefined
           }
@@ -402,11 +405,13 @@ export function TeamSettingsPage({
             team.legal.accepted ? (
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2Icon className="size-3.5 text-emerald-600" />
-                Accepted version {team.legal.accepted.version} on{" "}
-                <DateFormat date={team.legal.accepted.at} />
+                {t("Accepted version {version} on {date}", {
+                  version: team.legal.accepted.version,
+                  date: <DateFormat date={team.legal.accepted.at} />,
+                })}
               </span>
             ) : (
-              "Not yet accepted"
+              t("Not yet accepted")
             )
           }
         >
@@ -430,7 +435,7 @@ export function TeamSettingsPage({
                     rel="noreferrer"
                     className="text-xs font-medium text-primary hover:underline"
                   >
-                    Read document
+                    {t("Read document")}
                   </a>
                 </li>
               )
@@ -441,17 +446,17 @@ export function TeamSettingsPage({
 
       {extraSections}
 
-      <ActionList title="Actions">
+      <ActionList title={t("Actions")}>
         <ActionListRow
           icon={<DownloadIcon />}
           loading={exporting}
           disabled={exporting || !team.actions.dataExport.allowed}
           title={team.actions.dataExport.message ?? undefined}
-          description="Download a JSON archive of team members, settings, audit records, and invoices"
+          description={t("Download a JSON archive of team members, settings, audit records, and invoices")}
           onClick={handleExport}
           data-testid="settings-export-open"
         >
-          Download team export
+          {t("Download team export")}
         </ActionListRow>
         {!team.deletion.requestedAt ? (
           <ActionListRow
@@ -459,14 +464,17 @@ export function TeamSettingsPage({
             tone="critical"
             disabled={!team.actions.requestDeletion.allowed}
             title={team.actions.requestDeletion.message ?? undefined}
-            description={`Schedules permanent deletion after a ${team.deletion.graceDays}-day grace period`}
+            description={t(
+                      "Schedules permanent deletion after a {days}-day grace period",
+                      { days: team.deletion.graceDays }
+                    )}
             onClick={() => {
               deleteForm.reset({ confirmSlug: "" })
               setDeleteOpen(true)
             }}
             data-testid="settings-deletion-open"
           >
-            Delete team
+            {t("Delete team")}
           </ActionListRow>
         ) : null}
       </ActionList>
@@ -475,12 +483,18 @@ export function TeamSettingsPage({
         <DialogContent>
           <DialogHeader>
             <DialogTitle icon={Trash2Icon}>
-              Delete {team.displayName || team.slug}
+              {t("Delete {name}", { name: team.displayName || team.slug })}
             </DialogTitle>
             <DialogDescription>
-              Permanent deletion follows after {team.deletion.graceDays} days.
-              Type <span className="font-mono font-medium">{team.slug}</span> to
-              confirm.
+              {t(
+                "Permanent deletion follows after {days} days. Type {slug} to confirm.",
+                {
+                  days: team.deletion.graceDays,
+                  slug: (
+                    <span className="font-mono font-medium">{team.slug}</span>
+                  ),
+                }
+              )}
             </DialogDescription>
           </DialogHeader>
           <FieldVariant value="pill">
@@ -502,7 +516,7 @@ export function TeamSettingsPage({
               <TextField
                 control={deleteForm.control}
                 name="confirmSlug"
-                label="Team slug"
+                label={t("Team slug")}
                 placeholder={team.slug}
                 autoComplete="off"
                 spellCheck={false}
@@ -510,14 +524,14 @@ export function TeamSettingsPage({
                 rules={{
                   validate: (value) =>
                     String(value).trim() === team.slug ||
-                    `Type ${team.slug} to confirm`,
+                    t("Type {slug} to confirm", { slug: team.slug }),
                 }}
               />
               <DialogFormFooter
                 form={deleteForm}
                 submit={
                   <SubmitButton control={deleteForm.control} tone="critical">
-                    Delete team
+                    {t("Delete team")}
                   </SubmitButton>
                 }
               />
@@ -528,7 +542,7 @@ export function TeamSettingsPage({
 
       <FormErrorSnackbar control={deleteForm.control} />
       <FormSuccessSnackbar control={deleteForm.control}>
-        Team scheduled for deletion
+        {t("Team scheduled for deletion")}
       </FormSuccessSnackbar>
     </TeamPage>
   )

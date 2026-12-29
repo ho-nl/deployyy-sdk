@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../components/Select"
+import { useT } from "../components/I18n"
 import { ToggleGroup, ToggleGroupItem } from "../components/ToggleGroup"
 import {
   Tooltip,
@@ -30,16 +31,16 @@ import {
 } from "../components/Tooltip"
 
 /** The override of a switch that follows a default. */
-export const ON_OFF: readonly PillOption[] = [
+export const ON_OFF = [
   { value: "on", label: "On" },
   { value: "off", label: "Off" },
-]
+] as const satisfies readonly PillOption[]
 
 /** The segments of a choice that is on or off. */
-const OFF_ON: readonly PillOption[] = [
+const OFF_ON = [
   { value: "off", label: "Off" },
   { value: "on", label: "On" },
-]
+] as const satisfies readonly PillOption[]
 
 /**
  * A value that follows a default until a person picks an override: an empty select with the default as its
@@ -75,6 +76,7 @@ export function OverrideSelect({
   invalid?: boolean
   triggerRef?: Ref<HTMLButtonElement>
 }) {
+  const t = useT()
   const [own, setOwn] = useState(defaultValue)
   const current = value === undefined ? own : value
   const chosen = current === "" ? null : current
@@ -138,7 +140,7 @@ export function OverrideSelect({
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label={`Use ${placeholder.toLowerCase()}`}
+                aria-label={t("Use {value}", { value: placeholder.toLowerCase() })}
                 className="rounded-full"
                 onClick={() => change(null)}
               />
@@ -146,7 +148,7 @@ export function OverrideSelect({
           >
             <CircleXIcon />
           </TooltipTrigger>
-          <TooltipContent>{`Use ${placeholder.toLowerCase()}`}</TooltipContent>
+          <TooltipContent>{t("Use {value}", { value: placeholder.toLowerCase() })}</TooltipContent>
         </Tooltip>
       ) : (
         <span aria-hidden className="size-7 shrink-0" />
@@ -241,6 +243,7 @@ export function OverrideBooleanField<
     layout,
     clear,
   } = useFormField<T, N, typeof props>(props)
+  const t = useT()
   const segment = (value: unknown) =>
     typeof value === "boolean" ? (value ? "on" : "off") : null
   return (
@@ -253,7 +256,7 @@ export function OverrideBooleanField<
               { value: "off", ...segments.off },
               { value: "on", ...segments.on },
             ]
-          : OFF_ON
+          : OFF_ON.map((option) => ({ ...option, label: t(option.label) }))
       }
       chosen={segment(field.value)}
       inherited={segment(inherited)}
@@ -349,6 +352,7 @@ function OverrideLayout({
   }
   invalid: boolean
 }) {
+  const t = useT()
   const pills = useContext(FieldVariant) === "pill"
   return (
     <FormFieldLayout layout={pills ? { ...layout, clear } : layout}>
@@ -362,7 +366,7 @@ function OverrideLayout({
           triggerRef={field.ref}
           disabled={field.disabled}
           invalid={invalid}
-          item="option"
+          item={t("option")}
           placeholder={placeholder}
         />
       ) : (

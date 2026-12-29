@@ -1,6 +1,7 @@
 "use client"
 
 import { CheckboxGroup } from "@base-ui/react/checkbox-group"
+import { useT } from "@deployyy/ui/I18n"
 import { CheckIcon, PlusIcon, XIcon } from "lucide-react"
 import {
   useContext,
@@ -192,6 +193,7 @@ export function SelectField<
       below?: ReactNode
     }
 ) {
+  const t = useT()
   const {
     id,
     field,
@@ -231,7 +233,7 @@ export function SelectField<
           item={
             typeof props.label === "string"
               ? props.label.toLowerCase()
-              : "value"
+              : t("value")
           }
         />
         {below}
@@ -364,11 +366,12 @@ export function ComboboxField<
   props: FormFieldProps<T, N> &
     Options & { placeholder?: string; empty?: ReactNode }
 ) {
+  const t = useT()
   const {
     id,
     field: { ref, ...field },
     fieldState,
-    rest: { options, optionOrder, placeholder, empty = "No match" },
+    rest: { options, optionOrder, placeholder, empty = t("No match") },
     layout,
   } = useFormField<T, N, typeof props>(props)
   return (
@@ -442,6 +445,7 @@ export function MultiComboboxField<
       item?: string
     }
 ) {
+  const t = useT()
   const {
     id,
     field: { ref, ...field },
@@ -450,7 +454,7 @@ export function MultiComboboxField<
       options,
       optionOrder,
       placeholder,
-      empty = "No match",
+      empty = t("No match"),
       footer,
       unavailable,
       create,
@@ -478,7 +482,7 @@ export function MultiComboboxField<
             title={unavailable}
           >
             <PlusIcon />
-            {placeholder ? null : "Add"}
+            {placeholder ? null : t("Add")}
           </Button>
         </div>
       </FormFieldLayout>
@@ -543,7 +547,7 @@ export function MultiComboboxField<
               {field.disabled ? null : (
                 <button
                   type="button"
-                  aria-label={`Remove ${option.label}`}
+                  aria-label={t("Remove {label}", { label: option.label })}
                   onClick={() =>
                     field.onChange(values.filter((one) => one !== option.value))
                   }
@@ -576,7 +580,7 @@ export function MultiComboboxField<
               }
             >
               <PlusIcon />
-              {chosen.length || placeholder ? null : "Add"}
+              {chosen.length || placeholder ? null : t("Add")}
             </ComboboxTrigger>
           )}
         </div>
@@ -586,7 +590,7 @@ export function MultiComboboxField<
         >
           <ComboboxSearch
             ref={search}
-            placeholder={create ? `Search or add ${item}s` : "Search"}
+            placeholder={create ? t("Search or add {item}s", { item }) : t("Search")}
             autoFocus={create}
             items={create ? Infinity : allOptions.length}
             onKeyDown={
@@ -619,7 +623,7 @@ export function MultiComboboxField<
           </ComboboxList>
           {canCreate ? (
             <ComboboxAddRow onClick={addCreated}>
-              {`Add “${trimmed}”`}
+              {t("Add “{text}”", { text: trimmed })}
             </ComboboxAddRow>
           ) : null}
           {footer}

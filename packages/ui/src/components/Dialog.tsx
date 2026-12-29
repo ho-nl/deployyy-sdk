@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { useT } from "@deployyy/ui/I18n"
 
 import { animateHeight } from "../lib/animateHeight"
 import { shake } from "../lib/shake"
@@ -104,6 +105,7 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
 
 /** The round close button of a dialog, sheet or drawer header row. */
 function DialogCloseButton({ className }: { className?: string }) {
+  const t = useT()
   return (
     <Tooltip>
       <TooltipTrigger
@@ -114,7 +116,7 @@ function DialogCloseButton({ className }: { className?: string }) {
               <Button
                 variant="outline"
                 size="icon"
-                aria-label="Close"
+                aria-label={t("Close")}
                 className={className}
               />
             }
@@ -123,7 +125,7 @@ function DialogCloseButton({ className }: { className?: string }) {
       >
         <XIcon className="size-5" />
       </TooltipTrigger>
-      <TooltipContent>Close</TooltipContent>
+      <TooltipContent>{t("Close")}</TooltipContent>
     </Tooltip>
   )
 }
@@ -232,6 +234,7 @@ function DialogFooter({
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean
 }) {
+  const t = useT()
   return (
     <div
       data-slot="dialog-footer"
@@ -244,7 +247,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close render={<Button variant="outline" />}>
-          Close
+          {t("Close")}
         </DialogPrimitive.Close>
       )}
     </div>
@@ -263,6 +266,7 @@ function DialogFormFooter<T extends FieldValues>({
   className?: string
   children?: React.ReactNode
 }) {
+  const t = useT()
   // The default values are the stored values of the dialog: `sameValue()` compares them as the save bar does.
   const values = useWatch({ control: form.control })
   const { defaultValues } = useFormState({ control: form.control })
@@ -282,7 +286,7 @@ function DialogFormFooter<T extends FieldValues>({
       ) : null}
       {changed ? (
         <>
-          <span className="text-sm text-muted-foreground">Unsaved changes</span>
+          <span className="text-sm text-muted-foreground">{t("Unsaved changes")}</span>
           <DialogPrimitive.Close
             render={<Button variant="outline" />}
             // The close runs after the click: the guard lets it pass.
@@ -291,7 +295,7 @@ function DialogFormFooter<T extends FieldValues>({
               form.reset()
             }}
           >
-            Discard
+            {t("Discard")}
           </DialogPrimitive.Close>
         </>
       ) : null}

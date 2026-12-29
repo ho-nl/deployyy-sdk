@@ -2,14 +2,20 @@
 
 import dynamic from "next/dynamic"
 
+import { useT } from "@deployyy/ui/I18n"
 import { LoaderPanel } from "@deployyy/ui/Loader"
 import { ScrollArea } from "@deployyy/ui/ScrollArea"
 
 import { ConsolePage } from "../../shell/ConsolePage.tsx"
 
+function Loading() {
+  const t = useT()
+  return <LoaderPanel label={t("Loading GraphQL Explorer")} />
+}
+
 const ConsoleGraphiQL = dynamic(() => import("./ConsoleGraphiQL.tsx"), {
   ssr: false,
-  loading: () => <LoaderPanel label="Loading GraphQL Explorer" />,
+  loading: Loading,
 })
 
 export function GraphQLExplorerPage({

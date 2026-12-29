@@ -1,6 +1,7 @@
 "use client"
 
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field"
+import { useT } from "@deployyy/ui/I18n"
 import { EyeIcon, EyeOffIcon, MinusIcon, PlusIcon } from "lucide-react"
 import {
   useContext,
@@ -248,6 +249,7 @@ export function PasswordField<
       stored?: boolean
     }
 ) {
+  const t = useT()
   const {
     id,
     field,
@@ -284,7 +286,7 @@ export function PasswordField<
               end={
                 <button
                   type="button"
-                  aria-label={visible ? "Hide password" : "Show password"}
+                  aria-label={visible ? t("Hide password") : t("Show password")}
                   aria-pressed={visible}
                   disabled={field.disabled}
                   className="flex size-6 shrink-0 items-center justify-center rounded-full text-icon-secondary outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4"
@@ -298,7 +300,7 @@ export function PasswordField<
           ) : stored ? (
             <SecretPill
               id={id}
-              label={typeof props.label === "string" ? props.label : "Password"}
+              label={typeof props.label === "string" ? props.label : t("Password")}
               disabled={field.disabled}
               onEdit={() => setEditing(true)}
             />
@@ -312,7 +314,7 @@ export function PasswordField<
               onClick={() => setEditing(true)}
             >
               <PlusIcon />
-              Add
+              {t("Add")}
             </button>
           )}
           {action}
@@ -335,7 +337,7 @@ export function PasswordField<
       <InputGroupAddon align="inline-end">
         <InputGroupButton
           size="icon-xs"
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={visible ? t("Hide password") : t("Show password")}
           aria-pressed={visible}
           disabled={field.disabled}
           onClick={() => setVisible(!visible)}
@@ -368,6 +370,7 @@ export function PasswordRepeatField<
   rules,
   ...props
 }: FormFieldProps<T, N> & InputProps & { passwordName: FieldPath<T> }) {
+  const t = useT()
   const validate = rules?.validate
   return (
     <PasswordField
@@ -378,7 +381,7 @@ export function PasswordRepeatField<
         validate: {
           ...(typeof validate === "function" ? { rule: validate } : validate),
           repeat: (value, values) =>
-            value === get(values, passwordName) || "The passwords differ",
+            value === get(values, passwordName) || t("The passwords differ"),
         },
       }}
     />
@@ -469,6 +472,7 @@ export function NumberField<
       suffix?: string
     }
 ) {
+  const t = useT()
   const {
     id,
     field,
@@ -526,7 +530,7 @@ export function NumberField<
           >
             {field.disabled ? null : (
               <NumberFieldPrimitive.Decrement
-                aria-label="Decrease"
+                aria-label={t("Decrease")}
                 className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-icon-secondary transition-colors outline-none hover:bg-surface-active hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30 in-data-[slot=inline-pill]:size-4 [&_svg]:size-3"
               >
                 <MinusIcon />
@@ -546,7 +550,7 @@ export function NumberField<
             ) : null}
             {field.disabled ? null : (
               <NumberFieldPrimitive.Increment
-                aria-label="Increase"
+                aria-label={t("Increase")}
                 className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-icon-secondary transition-colors outline-none hover:bg-surface-active hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-30 in-data-[slot=inline-pill]:size-4 [&_svg]:size-3"
               >
                 <PlusIcon />
@@ -577,7 +581,7 @@ export function NumberField<
         <NumberFieldPrimitive.Group render={<InputGroup />}>
           <InputGroupAddon align="inline-start">
             <NumberFieldPrimitive.Decrement
-              render={<InputGroupButton size="icon-xs" aria-label="Decrease" />}
+              render={<InputGroupButton size="icon-xs" aria-label={t("Decrease")} />}
             >
               <MinusIcon />
             </NumberFieldPrimitive.Decrement>
@@ -596,7 +600,7 @@ export function NumberField<
           <InputGroupAddon align="inline-end">
             {suffix ? <InputGroupText>{suffix}</InputGroupText> : null}
             <NumberFieldPrimitive.Increment
-              render={<InputGroupButton size="icon-xs" aria-label="Increase" />}
+              render={<InputGroupButton size="icon-xs" aria-label={t("Increase")} />}
             >
               <PlusIcon />
             </NumberFieldPrimitive.Increment>

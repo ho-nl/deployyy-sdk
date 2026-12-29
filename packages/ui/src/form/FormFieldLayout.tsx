@@ -26,6 +26,7 @@ import {
   TooltipTrigger,
 } from "../components/Tooltip"
 import { cn } from "../lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 /** The react-hook-form binding and the label that every form field takes. */
 export type FormFieldProps<
@@ -91,6 +92,7 @@ export function useFormField<
   N extends FieldPath<T>,
   P extends FormFieldProps<T, N>,
 >(props: P) {
+  const t = useT()
   const {
     control,
     name,
@@ -113,7 +115,7 @@ export function useFormField<
     defaultValue,
     shouldUnregister,
     rules:
-      required && !rules?.required ? { ...rules, required: "Required" } : rules,
+      required && !rules?.required ? { ...rules, required: t("Required") } : rules,
   })
   const value: unknown = controller.field.value
   const fixed = required || disabled || ("readOnly" in rest && !!rest.readOnly)
@@ -233,6 +235,7 @@ export function FormFieldLayout({
   layout: FieldLayout
   children: ReactNode
 }) {
+  const t = useT()
   const inline = useContext(FieldInline)
   if (inline)
     return (
@@ -272,7 +275,7 @@ export function FormFieldLayout({
         </div>
         <FieldError>
           {error?.message ? (
-            <MarkdownInline source={error.message} paths />
+            <MarkdownInline source={t.message(error.message)} paths />
           ) : null}
         </FieldError>
       </div>
@@ -303,7 +306,7 @@ export function FormFieldLayout({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label="Clear"
+                    aria-label={t("Clear")}
                     className="rounded-full opacity-0 group-focus-within/form-field:opacity-100 group-hover/form-field:opacity-100"
                     onClick={clear}
                   />
@@ -311,7 +314,7 @@ export function FormFieldLayout({
               >
                 <CircleXIcon />
               </TooltipTrigger>
-              <TooltipContent>Clear</TooltipContent>
+              <TooltipContent>{t("Clear")}</TooltipContent>
             </Tooltip>
           ) : (
             <span aria-hidden className="size-7 shrink-0" />
@@ -319,7 +322,7 @@ export function FormFieldLayout({
         </div>
         <FieldError>
           {error?.message ? (
-            <MarkdownInline source={error.message} paths />
+            <MarkdownInline source={t.message(error.message)} paths />
           ) : null}
         </FieldError>
       </div>

@@ -32,6 +32,7 @@ import { TextField } from "@deployyy/ui/form/textFields"
 import { Input } from "@deployyy/ui/Input"
 import { SettingsCard } from "@deployyy/ui/SettingsCard"
 import { toast } from "@deployyy/ui/lib/toast"
+import { useT } from "@deployyy/ui/I18n"
 
 import { AccountPage } from "../../shell/ConsolePage.tsx"
 import AccountGeneralQueryNode, {
@@ -54,6 +55,7 @@ import AccountDeleteMutationNode, {
 } from "../../__generated__/AccountDeleteMutation.graphql.ts"
 
 export function AccountGeneralPage() {
+  const t = useT()
   const { viewer } = useLazyLoadQuery<AccountGeneralQuery>(
     AccountGeneralQueryNode,
     {},
@@ -100,11 +102,11 @@ export function AccountGeneralPage() {
 
   if (!viewer) {
     return (
-      <AccountPage width="small" title="Account">
+      <AccountPage width="small" title={t("Account")}>
         <Alert>
-          <AlertTitle>Sign in required</AlertTitle>
+          <AlertTitle>{t("Sign in required")}</AlertTitle>
           <AlertDescription>
-            Sign in to manage your Deployyy account.
+            {t("Sign in to manage your Deployyy account.")}
           </AlertDescription>
         </Alert>
       </AccountPage>
@@ -119,11 +121,11 @@ export function AccountGeneralPage() {
   const saveBar = profileChanged ? (
     <div
       role="region"
-      aria-label="Unsaved changes"
+      aria-label={t("Unsaved changes")}
       className="dark flex items-center gap-2 rounded-container bg-popover px-3 py-1.5 text-sm text-popover-foreground shadow-lg ring-1 ring-white/10"
     >
       <span className="pr-2 font-medium whitespace-nowrap">
-        Unsaved changes
+        {t("Unsaved changes")}
       </span>
       <Button
         size="sm"
@@ -135,7 +137,7 @@ export function AccountGeneralPage() {
           setDisplayName(profile?.displayName ?? "")
         }}
       >
-        Discard
+        {t("Discard")}
       </Button>
       <Button
         size="sm"
@@ -152,30 +154,30 @@ export function AccountGeneralPage() {
             },
             onCompleted(_r, errors) {
               if (errors?.length) {
-                toast.error(errors[0]?.message ?? "Could not save profile")
+                toast.error(errors[0]?.message ?? t("Could not save profile"))
                 return
               }
-              toast.success("Profile updated")
+              toast.success(t("Profile updated"))
             },
             onError: (e) => { toast.error(e.message) },
           })
         }
       >
-        Save
+        {t("Save")}
       </Button>
     </div>
   ) : null
 
   return (
-    <AccountPage width="small" title="Account" saveBar={saveBar}>
+    <AccountPage width="small" title={t("Account")} saveBar={saveBar}>
       <SettingsCard
-        title="Profile"
-        description="Your personal identity across all Deployyy products and teams."
+        title={t("Profile")}
+        description={t("Your personal identity across all Deployyy products and teams.")}
       >
         <div className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="acc-given">First name</FieldLabel>
+              <FieldLabel htmlFor="acc-given">{t("First name")}</FieldLabel>
               <Input
                 id="acc-given"
                 value={givenName}
@@ -184,7 +186,7 @@ export function AccountGeneralPage() {
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="acc-family">Last name</FieldLabel>
+              <FieldLabel htmlFor="acc-family">{t("Last name")}</FieldLabel>
               <Input
                 id="acc-family"
                 value={familyName}
@@ -194,7 +196,7 @@ export function AccountGeneralPage() {
             </Field>
           </div>
           <Field>
-            <FieldLabel htmlFor="acc-display">Display name</FieldLabel>
+            <FieldLabel htmlFor="acc-display">{t("Display name")}</FieldLabel>
             <Input
               id="acc-display"
               value={displayName}
@@ -206,16 +208,16 @@ export function AccountGeneralPage() {
       </SettingsCard>
 
       <SettingsCard
-        title="Email address"
-        description="Used for sign-in, notifications, and team invitations."
+        title={t("Email address")}
+        description={t("Used for sign-in, notifications, and team invitations.")}
         badge={
           emailInfo?.isVerified ? (
             <Badge variant="secondary">
               <CheckCircle2Icon data-icon="inline-start" />
-              Verified
+              {t("Verified")}
             </Badge>
           ) : (
-            <Badge variant="warning">Unverified</Badge>
+            <Badge variant="warning">{t("Unverified")}</Badge>
           )
         }
         action={
@@ -231,23 +233,23 @@ export function AccountGeneralPage() {
                 variables: { input: { email: email.trim() } },
                 onCompleted(_r, errors) {
                   if (errors?.length) {
-                    toast.error(errors[0]?.message ?? "Email update failed")
+                    toast.error(errors[0]?.message ?? t("Email update failed"))
                     return
                   }
-                  toast.success("Email updated — check your inbox to verify")
+                  toast.success(t("Email updated — check your inbox to verify"))
                 },
                 onError: (e) => { toast.error(e.message) },
               })
             }
           >
             <MailIcon data-icon="inline-start" />
-            Update email
+            {t("Update email")}
           </Button>
         }
       >
         <div className="grid gap-4">
           <Field>
-            <FieldLabel htmlFor="acc-email">Email</FieldLabel>
+            <FieldLabel htmlFor="acc-email">{t("Email")}</FieldLabel>
             <Input
               id="acc-email"
               type="email"
@@ -260,11 +262,11 @@ export function AccountGeneralPage() {
             <div className="flex flex-wrap items-end gap-2 rounded-element border border-border bg-muted/40 p-3">
               <Field className="min-w-44 flex-1">
                 <FieldLabel htmlFor="acc-verify-code">
-                  Verification code
+                  {t("Verification code")}
                 </FieldLabel>
                 <Input
                   id="acc-verify-code"
-                  placeholder="Enter code from email"
+                  placeholder={t("Enter code from email")}
                   value={verifyCode}
                   onChange={(e) => setVerifyCode(e.target.value)}
                 />
@@ -278,17 +280,17 @@ export function AccountGeneralPage() {
                     variables: { input: { code: verifyCode.trim() } },
                     onCompleted(_r, errors) {
                       if (errors?.length) {
-                        toast.error(errors[0]?.message ?? "Verification failed")
+                        toast.error(errors[0]?.message ?? t("Verification failed"))
                         return
                       }
                       setVerifyCode("")
-                      toast.success("Email verified")
+                      toast.success(t("Email verified"))
                     },
                     onError: (e) => { toast.error(e.message) },
                   })
                 }
               >
-                Verify
+                {t("Verify")}
               </Button>
               <Button
                 size="sm"
@@ -299,48 +301,53 @@ export function AccountGeneralPage() {
                     variables: { input: {} },
                     onCompleted(_r, errors) {
                       if (errors?.length) {
-                        toast.error(errors[0]?.message ?? "Could not resend")
+                        toast.error(errors[0]?.message ?? t("Could not resend"))
                         return
                       }
-                      toast.success("Verification email sent")
+                      toast.success(t("Verification email sent"))
                     },
                     onError: (e) => { toast.error(e.message) },
                   })
                 }
               >
-                Resend code
+                {t("Resend code")}
               </Button>
             </div>
           ) : null}
         </div>
       </SettingsCard>
 
-      <ActionList title="Danger zone">
+      <ActionList title={t("Danger zone")}>
         <ActionListRow
           icon={<Trash2Icon />}
           tone="critical"
           disabled={!viewer.actions.delete?.allowed}
           title={viewer.actions.delete?.message ?? undefined}
-          description="Permanently deletes your Deployyy account across all products"
+          description={t("Permanently deletes your Deployyy account across all products")}
           onClick={() => {
             deleteForm.reset({ confirmation: "" })
             setDeleteOpen(true)
           }}
         >
-          Delete account
+          {t("Delete account")}
         </ActionListRow>
       </ActionList>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle icon={Trash2Icon}>Delete your account</DialogTitle>
+            <DialogTitle icon={Trash2Icon}>{t("Delete your account")}</DialogTitle>
             <DialogDescription>
-              Removes your account and personal team. Type{" "}
-              <span className="font-mono font-medium">
-                {emailInfo?.email || viewer.username}
-              </span>{" "}
-              to confirm.
+              {t(
+                "Removes your account and personal team. Type {account} to confirm.",
+                {
+                  account: (
+                    <span className="font-mono font-medium">
+                      {emailInfo?.email || viewer.username}
+                    </span>
+                  ),
+                }
+              )}
             </DialogDescription>
           </DialogHeader>
           <FieldVariant value="pill">
@@ -360,7 +367,7 @@ export function AccountGeneralPage() {
               <TextField
                 control={deleteForm.control}
                 name="confirmation"
-                label="Confirmation"
+                label={t("Confirmation")}
                 placeholder={emailInfo?.email || viewer.username || ""}
                 autoComplete="off"
                 spellCheck={false}
@@ -370,7 +377,7 @@ export function AccountGeneralPage() {
                     const expected = emailInfo?.email || viewer.username || ""
                     return (
                       String(value).trim() === expected ||
-                      `Type ${expected} to confirm`
+                      t("Type {expected} to confirm", { expected })
                     )
                   },
                 }}
@@ -379,7 +386,7 @@ export function AccountGeneralPage() {
                 form={deleteForm}
                 submit={
                   <SubmitButton control={deleteForm.control} tone="critical">
-                    Delete account
+                    {t("Delete account")}
                   </SubmitButton>
                 }
               />

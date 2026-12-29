@@ -1,4 +1,8 @@
+"use client"
+
 import { Children, Fragment, type ReactNode } from "react"
+
+import { useLocale } from "@deployyy/ui/I18n"
 
 import { displayNames, listFormat } from "./intl.ts"
 
@@ -11,8 +15,9 @@ export function ListFormat({
   children: ReactNode
   locale?: Intl.LocalesArgument
 }) {
+  const pageLocale = useLocale()
   const items = Children.toArray(children)
-  return listFormat(options, locale)
+  return listFormat(options, locale ?? pageLocale)
     .formatToParts(items.map((_, index) => `${index}`))
     .map((part, index) => (
       <Fragment key={index}>
@@ -30,5 +35,6 @@ export function DisplayNames({
   code: string
   locale?: Intl.LocalesArgument
 }) {
-  return <>{displayNames(options, locale).of(code)}</>
+  const pageLocale = useLocale()
+  return <>{displayNames(options, locale ?? pageLocale).of(code)}</>
 }

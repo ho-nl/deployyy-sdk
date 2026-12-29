@@ -1,7 +1,8 @@
 "use client"
 
-import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import Link from "@deployyy/ui/Link"
+import { useRouter } from "@deployyy/ui/I18n"
+import { useSearchParams } from "next/navigation"
 import {
   ArrowLeftIcon,
   BellIcon,

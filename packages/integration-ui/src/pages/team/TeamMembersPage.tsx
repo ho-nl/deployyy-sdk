@@ -51,6 +51,7 @@ import {
 } from "@deployyy/ui/form/formStatus"
 import { TextField } from "@deployyy/ui/form/textFields"
 import { toast } from "@deployyy/ui/lib/toast"
+import { useT } from "@deployyy/ui/I18n"
 
 import { DateFormat } from "../../intl/DateTimeFormat.tsx"
 import { TeamPage } from "../../shell/ConsolePage.tsx"
@@ -99,6 +100,7 @@ export function TeamMembersPage({
   slug: string
   extraSections?: ReactNode
 }) {
+  const t = useT()
   const [fetchKey, setFetchKey] = useState(0)
   const data = useLazyLoadQuery<TeamMembersQuery>(
     TeamMembersQueryNode,
@@ -118,11 +120,11 @@ export function TeamMembersPage({
 
   if (!team) {
     return (
-      <TeamPage width="base" title="Members">
+      <TeamPage width="base" title={t("Members")}>
         <Alert variant="destructive">
-          <AlertTitle>Team not found</AlertTitle>
+          <AlertTitle>{t("Team not found")}</AlertTitle>
           <AlertDescription>
-            You do not have access to this team or it no longer exists.
+            {t("You do not have access to this team or it no longer exists.")}
           </AlertDescription>
         </Alert>
       </TeamPage>
@@ -138,7 +140,7 @@ export function TeamMembersPage({
   return (
     <TeamPage
       width="base"
-      title="Members"
+      title={t("Members")}
       actions={
         <Button
           size="sm"
@@ -151,7 +153,7 @@ export function TeamMembersPage({
           data-testid="member-invite-open"
         >
           <PlusIcon data-icon="inline-start" />
-          Invite member
+          {t("Invite member")}
         </Button>
       }
     >
@@ -167,7 +169,7 @@ export function TeamMembersPage({
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle icon={UserIcon}>Invite member</DialogTitle>
+            <DialogTitle icon={UserIcon}>{t("Invite member")}</DialogTitle>
           </DialogHeader>
           <FieldVariant value="pill">
             <form
@@ -195,19 +197,19 @@ export function TeamMembersPage({
               <TextField
                 control={inviteForm.control}
                 name="account"
-                label="Email or login"
+                label={t("Email or login")}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="colleague@company.com"
+                placeholder={t("colleague@company.com")}
                 required
               />
               <RadioGroupField
                 control={inviteForm.control}
                 name="role"
-                label="Role"
+                label={t("Role")}
                 options={availableRoles.map((role) => ({
                   value: role,
-                  label: ROLE_LABELS[role] ?? role,
+                  label: t.message(ROLE_LABELS[role] ?? role),
                 }))}
                 required
               />
@@ -215,7 +217,7 @@ export function TeamMembersPage({
                 form={inviteForm}
                 submit={
                   <SubmitButton control={inviteForm.control}>
-                    Invite member
+                    {t("Invite member")}
                   </SubmitButton>
                 }
               />
@@ -226,7 +228,7 @@ export function TeamMembersPage({
 
       <FormErrorSnackbar control={inviteForm.control} />
       <FormSuccessSnackbar control={inviteForm.control}>
-        Invited {invitedAccount}
+        {t("Invited {account}", { account: invitedAccount })}
       </FormSuccessSnackbar>
     </TeamPage>
   )
@@ -243,6 +245,7 @@ function MemberConnectionTable({
   availableRoles: TeamRole[]
   onMutated: () => void
 }) {
+  const t = useT()
   const pagination = usePaginationFragment(TeamMembers_teamNode, teamKey)
   const { data, refetch } = pagination
   const [refreshing, startTransition] = useTransition()
@@ -289,8 +292,8 @@ function MemberConnectionTable({
     () => [
       {
         id: "member",
-        header: "Member",
-        meta: { primary: true, filter: "text", filterLabel: "Search members" },
+        header: t("Member"),
+        meta: { primary: true, filter: "text", filterLabel: t("Search members") },
         accessorFn: (row) => `${row.name} ${row.email ?? ""}`,
         cell: ({ row: { original } }) => (
           <div className="flex items-center gap-2.5 min-w-0">
@@ -312,21 +315,21 @@ function MemberConnectionTable({
       },
       {
         id: "role",
-        header: "Role",
+        header: t("Role"),
         accessorFn: (row) => row.role ?? (row.accessRequested ? "REQUEST" : ""),
         cell: ({ row: { original } }) => (
           <div className="flex flex-wrap items-center gap-1.5">
             {original.accessRequested ? (
-              <Badge variant="warning">Access request</Badge>
+              <Badge variant="warning">{t("Access request")}</Badge>
             ) : original.role ? (
               <Badge
                 variant={original.role === "OWNER" ? "default" : "secondary"}
               >
-                {ROLE_LABELS[original.role] ?? original.role}
+                {t.message(ROLE_LABELS[original.role] ?? original.role)}
               </Badge>
             ) : null}
             {original.invitationPending ? (
-              <Badge variant="outline">Invited</Badge>
+              <Badge variant="outline">{t("Invited")}</Badge>
             ) : null}
           </div>
         ),
@@ -339,12 +342,12 @@ function MemberConnectionTable({
           original.mfaEnabled === true ? (
             <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
               <ShieldCheckIcon className="size-3.5" />
-              Enabled
+              {t("Enabled")}
             </span>
           ) : original.mfaEnabled === false ? (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <ShieldOffIcon className="size-3.5" />
-              Off
+              {t("Off")}
             </span>
           ) : (
             <span className="text-xs text-muted-foreground">—</span>
@@ -352,7 +355,7 @@ function MemberConnectionTable({
       },
       {
         id: "joinedAt",
-        header: "Joined",
+        header: t("Joined"),
         cell: ({ row: { original } }) =>
           original.joinedAt ? (
             <span className="text-xs text-muted-foreground">
@@ -382,10 +385,10 @@ function MemberConnectionTable({
                       },
                       onCompleted(_r, errors) {
                         if (errors?.length) {
-                          toast.error(errors[0]?.message ?? "Failed to approve")
+                          toast.error(errors[0]?.message ?? t("Failed to approve"))
                           return
                         }
-                        toast.success(`Approved ${original.name}`)
+                        toast.success(t("Approved {name}", { name: original.name }))
                         refresh()
                       },
                       onError: (e) => { toast.error(e.message) },
@@ -393,7 +396,7 @@ function MemberConnectionTable({
                   }
                 >
                   <CheckIcon data-icon="inline-start" />
-                  Approve
+                  {t("Approve")}
                 </Button>
                 <Button
                   size="sm"
@@ -406,10 +409,10 @@ function MemberConnectionTable({
                       },
                       onCompleted(_r, errors) {
                         if (errors?.length) {
-                          toast.error(errors[0]?.message ?? "Failed to decline")
+                          toast.error(errors[0]?.message ?? t("Failed to decline"))
                           return
                         }
-                        toast.success(`Declined ${original.name}`)
+                        toast.success(t("Declined {name}", { name: original.name }))
                         refresh()
                       },
                       onError: (e) => { toast.error(e.message) },
@@ -417,7 +420,7 @@ function MemberConnectionTable({
                   }
                 >
                   <XIcon data-icon="inline-start" />
-                  Decline
+                  {t("Decline")}
                 </Button>
               </div>
             )
@@ -439,7 +442,7 @@ function MemberConnectionTable({
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      aria-label={`Actions for ${original.name}`}
+                      aria-label={t("Actions for {name}", { name: original.name })}
                     />
                   }
                 >
@@ -456,7 +459,7 @@ function MemberConnectionTable({
                       }}
                     >
                       <UserCogIcon />
-                      Change role
+                      {t("Change role")}
                     </DropdownMenuItem>
                   ) : null}
                   {canResend ? (
@@ -468,17 +471,19 @@ function MemberConnectionTable({
                           },
                           onCompleted(_r, errors) {
                             if (errors?.length) {
-                              toast.error(errors[0]?.message ?? "Resend failed")
+                              toast.error(errors[0]?.message ?? t("Resend failed"))
                               return
                             }
-                            toast.success(`Resent invite to ${original.email || original.name}`)
+                            toast.success(t("Resent invite to {account}", {
+                                account: original.email || original.name,
+                              }))
                           },
                           onError: (e) => { toast.error(e.message) },
                         })
                       }
                     >
                       <MailIcon />
-                      Resend invitation
+                      {t("Resend invitation")}
                     </DropdownMenuItem>
                   ) : null}
                   {canRemove ? (
@@ -487,7 +492,7 @@ function MemberConnectionTable({
                       onClick={() => setRemoveTarget(original)}
                     >
                       <Trash2Icon />
-                      Remove member
+                      {t("Remove member")}
                     </DropdownMenuItem>
                   ) : null}
                 </DropdownMenuContent>
@@ -509,7 +514,7 @@ function MemberConnectionTable({
         getRowId={(row) => row.id}
         pagination={pagination}
         pageSize={25}
-        emptyLabel="No members"
+        emptyLabel={t("No members")}
         testId="member-table"
       />
 
@@ -520,7 +525,7 @@ function MemberConnectionTable({
         <DialogContent>
           <DialogHeader>
             <DialogTitle icon={UserCogIcon}>
-              Change role for {roleTarget?.name}
+              {t("Change role for {name}", { name: roleTarget?.name })}
             </DialogTitle>
           </DialogHeader>
           <FieldVariant value="pill">
@@ -539,7 +544,7 @@ function MemberConnectionTable({
                   },
                 })
                 if (!result) return
-                setRoleUpdatedName(roleTarget.name || roleTarget.email || "member")
+                setRoleUpdatedName(roleTarget.name || roleTarget.email || t("member"))
                 setRoleTarget(null)
                 refresh()
               })}
@@ -547,10 +552,10 @@ function MemberConnectionTable({
               <RadioGroupField
                 control={roleForm.control}
                 name="role"
-                label="Role"
+                label={t("Role")}
                 options={availableRoles.map((role) => ({
                   value: role,
-                  label: ROLE_LABELS[role] ?? role,
+                  label: t.message(ROLE_LABELS[role] ?? role),
                 }))}
                 required
               />
@@ -558,7 +563,7 @@ function MemberConnectionTable({
                 form={roleForm}
                 submit={
                   <SubmitButton control={roleForm.control}>
-                    Save role
+                    {t("Save role")}
                   </SubmitButton>
                 }
               />
@@ -569,7 +574,7 @@ function MemberConnectionTable({
 
       <FormErrorSnackbar control={roleForm.control} />
       <FormSuccessSnackbar control={roleForm.control}>
-        Updated role for {roleUpdatedName}
+        {t("Updated role for {name}", { name: roleUpdatedName })}
       </FormSuccessSnackbar>
 
       <Dialog
@@ -579,15 +584,15 @@ function MemberConnectionTable({
         <DialogContent>
           <DialogHeader>
             <DialogTitle icon={Trash2Icon}>
-              Remove {removeTarget?.name}
+              {t("Remove {name}", { name: removeTarget?.name })}
             </DialogTitle>
             <DialogDescription>
-              They will lose access to this team across every Deployyy product.
+              {t("They will lose access to this team across every Deployyy product.")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRemoveTarget(null)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               tone="critical"
@@ -600,10 +605,10 @@ function MemberConnectionTable({
                   },
                   onCompleted(_r, errors) {
                     if (errors?.length) {
-                      toast.error(errors[0]?.message ?? "Removal failed")
+                      toast.error(errors[0]?.message ?? t("Removal failed"))
                       return
                     }
-                    toast.success(`Removed ${removeTarget.name}`)
+                    toast.success(t("Removed {name}", { name: removeTarget.name }))
                     setRemoveTarget(null)
                     refresh()
                   },
@@ -611,7 +616,7 @@ function MemberConnectionTable({
                 })
               }}
             >
-              Remove
+              {t("Remove")}
             </Button>
           </DialogFooter>
         </DialogContent>

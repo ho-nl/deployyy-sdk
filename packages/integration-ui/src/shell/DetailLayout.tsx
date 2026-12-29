@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react"
 import { cn } from "@deployyy/ui/lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 /**
  * Centered two-column detail editor layout extracted directly from Deployyy Console's
@@ -14,7 +15,7 @@ import { cn } from "@deployyy/ui/lib/utils"
 export function DetailLayout({
   main,
   aside,
-  asideLabel = "Details",
+  asideLabel: ownAsideLabel,
   className,
 }: {
   main: ReactNode
@@ -22,6 +23,8 @@ export function DetailLayout({
   asideLabel?: string
   className?: string
 }) {
+  const t = useT()
+  const asideLabel = ownAsideLabel ?? t("Details")
   return (
     <div className={cn("@container/detail-layout", className)}>
       <div className="mx-auto grid w-full max-w-[1040px] grid-cols-1 items-start gap-8 @min-[52rem]/detail-layout:grid-cols-[minmax(0,1fr)_17.5rem] @min-[52rem]/detail-layout:gap-10">

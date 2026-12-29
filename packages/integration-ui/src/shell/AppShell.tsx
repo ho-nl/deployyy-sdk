@@ -1,7 +1,7 @@
 "use client"
 
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import Link from "@deployyy/ui/Link"
+import { usePathname, useT } from "@deployyy/ui/I18n"
 import {
   BellIcon,
   Building2Icon,
@@ -183,6 +183,7 @@ function AppShellInner({
   extraAdminItems?: SecondaryNavGroup["items"]
   children: React.ReactNode
 }) {
+  const t = useT()
   const pathname = usePathname()
   const { product, homeHref } = usePlatformApp()
   const { isMobile, folded, setOpenMobile, setReady } = useSidebar()
@@ -250,7 +251,7 @@ function AppShellInner({
     viewer?.human?.profile?.displayName ||
     viewer?.machine?.name ||
     viewer?.username ||
-    "Account"
+    t("Account")
   const email = viewer?.human?.email?.email ?? viewer?.preferredLoginName ?? ""
   const products: SwitcherProduct[] = (viewer?.products ?? []).map((p) => ({
     slug: p.slug,
@@ -272,30 +273,30 @@ function AppShellInner({
     if (resolvedTeamSlug) {
       groups.push({
         heading: activeTeam?.displayName || resolvedTeamSlug,
-        subheading: "Team",
+        subheading: t("Team"),
         items: [
           {
-            label: "General",
+            label: t("General"),
             href: teamSettingsHref(resolvedTeamSlug),
             icon: <SettingsIcon />,
           },
           {
-            label: "Members",
+            label: t("Members"),
             href: teamMembersHref(resolvedTeamSlug),
             icon: <UsersIcon />,
           },
           {
-            label: "Audit",
+            label: t("Audit"),
             href: teamAuditHref(resolvedTeamSlug),
             icon: <FileClockIcon />,
           },
           {
-            label: "Billing",
+            label: t("Billing"),
             href: teamBillingHref(resolvedTeamSlug),
             icon: <CreditCardIcon />,
           },
           {
-            label: "Invoices",
+            label: t("Invoices"),
             href: teamInvoicesHref(resolvedTeamSlug),
             icon: <ReceiptIcon />,
           },
@@ -304,20 +305,20 @@ function AppShellInner({
     }
     groups.push({
       heading: displayName,
-      subheading: "Account",
+      subheading: t("Account"),
       items: [
         {
-          label: "General",
+          label: t("General"),
           href: ACCOUNT_HREF,
           icon: <SettingsIcon />,
         },
         {
-          label: "Authentication",
+          label: t("Authentication"),
           href: ACCOUNT_AUTH_HREF,
           icon: <KeyRoundIcon />,
         },
         {
-          label: "Notifications",
+          label: t("Notifications"),
           href: ACCOUNT_NOTIFICATIONS_HREF,
           icon: <BellIcon />,
         },
@@ -329,10 +330,10 @@ function AppShellInner({
   const developersGroups: SecondaryNavGroup[] = React.useMemo(
     () => [
       {
-        heading: "API & Reference",
+        heading: t("API & Reference"),
         items: [
           {
-            label: "GraphQL Explorer",
+            label: t("GraphQL Explorer"),
             href: GRAPHQL_EXPLORER_HREF,
             icon: <TerminalIcon />,
           },
@@ -340,15 +341,15 @@ function AppShellInner({
         ],
       },
       {
-        heading: "Design System",
+        heading: t("Design System"),
         items: [
           {
-            label: "Components",
+            label: t("Components"),
             href: DEBUG_COMPONENTS_HREF,
             icon: <ComponentIcon />,
           },
           {
-            label: "Shell & Animations",
+            label: t("Shell & Animations"),
             href: DEBUG_SHELL_HREF,
             icon: <LayoutPanelLeftIcon />,
           },
@@ -361,16 +362,16 @@ function AppShellInner({
   const adminGroups: SecondaryNavGroup[] = React.useMemo(
     () => [
       {
-        heading: "Platform Admin",
-        subheading: "Super admin",
+        heading: t("Platform Admin"),
+        subheading: t("Super admin"),
         items: [
           {
-            label: "Teams",
+            label: t("Teams"),
             href: ADMIN_TEAMS_HREF,
             icon: <Building2Icon />,
           },
           {
-            label: "Billing",
+            label: t("Billing"),
             href: ADMIN_BILLING_HREF,
             icon: <CreditCardIcon />,
           },
@@ -384,21 +385,21 @@ function AppShellInner({
   const secondaryNode =
     secondaryKind === "settings" ? (
       <SettingsSecondaryNav
-        title="Settings"
+        title={t("Settings")}
         backHref={backHref}
         pathname={pathname}
         groups={settingsGroups}
       />
     ) : secondaryKind === "developers" ? (
       <SettingsSecondaryNav
-        title="Developers"
+        title={t("Developers")}
         backHref={backHref}
         pathname={pathname}
         groups={developersGroups}
       />
     ) : secondaryKind === "admin" && isSuperAdmin ? (
       <SettingsSecondaryNav
-        title="Admin"
+        title={t("Admin")}
         backHref={backHref}
         pathname={pathname}
         groups={adminGroups}
@@ -557,7 +558,7 @@ function AppShellInner({
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     isActive={secondaryKind === "developers"}
-                    tooltip="Developers"
+                    tooltip={t("Developers")}
                     render={
                       <Link
                         prefetch={false}
@@ -567,14 +568,14 @@ function AppShellInner({
                     }
                   >
                     <Code2Icon />
-                    <span data-slot="sidebar-label">Developers</span>
+                    <span data-slot="sidebar-label">{t("Developers")}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 {isSuperAdmin ? (
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       isActive={secondaryKind === "admin"}
-                      tooltip="Admin"
+                      tooltip={t("Admin")}
                       render={
                         <Link
                           prefetch={false}
@@ -584,14 +585,14 @@ function AppShellInner({
                       }
                     >
                       <ShieldIcon />
-                      <span data-slot="sidebar-label">Admin</span>
+                      <span data-slot="sidebar-label">{t("Admin")}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ) : null}
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     isActive={secondaryKind === "settings"}
-                    tooltip="Settings"
+                    tooltip={t("Settings")}
                     render={
                       <Link
                         prefetch={false}
@@ -605,7 +606,7 @@ function AppShellInner({
                     }
                   >
                     <SettingsIcon />
-                    <span data-slot="sidebar-label">Settings</span>
+                    <span data-slot="sidebar-label">{t("Settings")}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>

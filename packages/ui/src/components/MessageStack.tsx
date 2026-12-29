@@ -18,6 +18,7 @@ import {
 import { Toaster as Sonner, toast, type ExternalToast } from "sonner"
 
 import { cn } from "../lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 export const GLOBAL_MESSAGES_TOASTER_ID = "global-messages"
 
@@ -140,6 +141,7 @@ export function FloatingMessagePill({
   onDismiss?: () => void
   className?: string
 }) {
+  const t = useT()
   const Icon = severity === "neutral" ? null : SEVERITY_ICONS[severity]
   return (
     <div
@@ -158,7 +160,7 @@ export function FloatingMessagePill({
         <button
           type="button"
           data-slot="pill-dismiss"
-          aria-label="Dismiss"
+          aria-label={t("Dismiss")}
           onClick={onDismiss}
           className="absolute -top-1.5 -right-1 z-10 inline-flex size-5 items-center justify-center rounded-full bg-(--pill-bg) text-(--pill-fg) opacity-0 ring-2 ring-(--pill-dismiss-ring,var(--background)) transition-opacity duration-150 outline-none group-focus-within/pill:opacity-100 group-hover/pill:opacity-100 hover:brightness-110 focus-visible:opacity-100 focus-visible:ring-ring motion-reduce:transition-none [@media(pointer:coarse)]:opacity-100"
         >
@@ -175,6 +177,7 @@ export function GlobalMessagesToaster({
 }: {
   id?: string
 }) {
+  const t = useT()
   return (
     <Sonner
       id={id}
@@ -186,7 +189,7 @@ export function GlobalMessagesToaster({
       mobileOffset={{ top: 6, left: 8, right: 8 }}
       swipeDirections={[]}
       hotkey={[]}
-      containerAriaLabel="Global messages"
+      containerAriaLabel={t("Global messages")}
       className="global-messages-toaster absolute! z-40!"
       icons={FLOATING_TOAST_ICONS}
       style={{

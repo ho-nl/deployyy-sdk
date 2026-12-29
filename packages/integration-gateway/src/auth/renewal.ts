@@ -24,7 +24,7 @@ export function renewalDue(
 ): boolean {
   if (!session.refreshToken) return false
   const renewAt = session.renewAt ?? 0
-  if (pathname === NO_ACCESS_PATH) {
+  if (pathname.endsWith(NO_ACCESS_PATH)) {
     return renewAt - RENEW_INTERVAL_SECONDS + REFUSAL_RENEW_SECONDS <= now
   }
   return renewAt <= now

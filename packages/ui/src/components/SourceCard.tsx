@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "./Link"
 import type { ReactNode } from "react"
 
 import { Button, ButtonLink } from "./Button"

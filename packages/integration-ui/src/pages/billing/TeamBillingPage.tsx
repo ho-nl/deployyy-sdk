@@ -1,6 +1,8 @@
 "use client"
 
-import Link from "next/link"
+import { numberFormat } from "../../intl/intl.ts"
+import { useLocale, useT } from "@deployyy/ui/I18n"
+import Link from "@deployyy/ui/Link"
 import {
   CheckIcon,
   CreditCardIcon,
@@ -80,12 +82,13 @@ import TeamBudgetRemoveMutationNode, {
   type TeamBudgetRemoveMutation,
 } from "../../__generated__/TeamBudgetRemoveMutation.graphql.ts"
 
-function formatMoney(amountCents: number, currency = "EUR"): string {
+function formatMoney(
+  amountCents: number,
+  currency: string | null | undefined,
+  locale: string
+): string {
   try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: currency || "EUR",
-    }).format(amountCents / 100)
+    return numberFormat({ style: "currency", currency: currency || "EUR" }, locale).format(amountCents / 100)
   } catch {
     return `${(amountCents / 100).toFixed(2)} ${currency || "EUR"}`
   }
@@ -120,6 +123,8 @@ export function TeamBillingPage({
   planSlot?: ReactNode
   extraSections?: ReactNode
 }) {
+  const t = useT()
+  const locale = useLocale()
   const { product, showProductPlans = true } = usePlatformApp()
   const [fetchKey, setFetchKey] = useState(0)
   const paymentMethodsRef = useRef<HTMLDivElement>(null)
@@ -186,11 +191,11 @@ export function TeamBillingPage({
 
   if (!team) {
     return (
-      <TeamPage width="small" title="Billing">
+      <TeamPage width="small" title={t("Billing")}>
         <Alert variant="destructive">
-          <AlertTitle>Team not found</AlertTitle>
+          <AlertTitle>{t("Team not found")}</AlertTitle>
           <AlertDescription>
-            You do not have access to this team or it no longer exists.
+            {t("You do not have access to this team or it no longer exists.")}
           </AlertDescription>
         </Alert>
       </TeamPage>
@@ -222,7 +227,7 @@ export function TeamBillingPage({
       },
       onCompleted(resp, errors) {
         if (errors?.length) {
-          toast.error(errors[0]?.message ?? "Could not start payment setup")
+          toast.error(errors[0]?.message ?? t("Could not start payment setup"))
           return
         }
         const url = resp.teamBillingPaymentSetup.url
@@ -231,7 +236,7 @@ export function TeamBillingPage({
         } else {
           toast.error(
             resp.teamBillingPaymentSetup.message ||
-              "Payment setup checkout URL unavailable"
+              t("Payment setup checkout URL unavailable")
           )
         }
       },
@@ -256,15 +261,18 @@ export function TeamBillingPage({
             /payment method/i.test(first?.message ?? "")
           ) {
             toast.error(
-              "Add a payment method below before upgrading to a paid plan."
+              t("Add a payment method below before upgrading to a paid plan.")
             )
             paymentMethodsRef.current?.scrollIntoView({ behavior: "smooth" })
             return
           }
-          toast.error(first?.message ?? "Plan change failed")
+          toast.error(first?.message ?? t("Plan change failed"))
           return
         }
-        toast.success(`Switched ${product.name} plan to ${planCode}`)
+        toast.success(t("Switched {product} plan to {planCode}", {
+            product: product.name,
+            planCode,
+          }))
         setFetchKey((k) => k + 1)
       },
       onError: (e) => { toast.error(e.message) },
@@ -288,7 +296,7 @@ export function TeamBillingPage({
   return (
     <TeamPage
       width="small"
-      title="Billing"
+      title={t("Billing")}
       actions={
         <ButtonLink
           variant="outline"
@@ -296,7 +304,7 @@ export function TeamBillingPage({
           render={<Link prefetch={false} href={teamInvoicesHref(team.slug)} />}
         >
           <ReceiptIcon data-icon="inline-start" />
-          Invoices
+          {t("Invoices")}
         </ButtonLink>
       }
     >
@@ -304,8 +312,8 @@ export function TeamBillingPage({
 
       {showProductPlans && plans.length > 0 ? (
         <SettingsCard
-          title={`${product.name} plan`}
-          description="Self-service subscription plans billed to this team's shared Deployyy account."
+          title={t("{name} plan", { name: product.name })}
+          description={t("Self-service subscription plans billed to this team's shared Deployyy account.")}
           data-testid="product-plans-card"
         >
           <div className="grid gap-3 sm:grid-cols-2">
@@ -330,17 +338,17 @@ export function TeamBillingPage({
                         {plan.name}
                       </span>
                       {active ? (
-                        <Badge variant="default">Current</Badge>
+                        <Badge variant="default">{t("Current")}</Badge>
                       ) : plan.isDefault ? (
-                        <Badge variant="secondary">Free</Badge>
+                        <Badge variant="secondary">{t("Free")}</Badge>
                       ) : null}
                     </div>
                     <div className="mt-2 flex items-baseline gap-1">
                       <span className="text-2xl font-semibold tracking-tight">
-                        {formatMoney(plan.amountCents, plan.currency)}
+                        {formatMoney(plan.amountCents, plan.currency, locale)}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        /{plan.interval}
+                        /{t.message(plan.interval)}
                       </span>
                     </div>
                     {plan.description ? (
@@ -357,14 +365,14 @@ export function TeamBillingPage({
                           >
                             <CheckIcon className="size-3.5 shrink-0 text-emerald-600" />
                             <span>
-                              {f.code.replace(/[_-]/g, " ")}
+                              {t.message(f.code.replace(/[_-]/g, " "))}
                               {f.unlimited
-                                ? ": unlimited"
+                                ? `: ${t("unlimited")}`
                                 : f.limit != null
-                                  ? `: up to ${f.limit}`
+                                  ? `: ${t("up to {limit}", { limit: f.limit })}`
                                   : f.enabled
                                     ? ""
-                                    : " (disabled)"}
+                                    : ` (${t("disabled")})`}
                             </span>
                           </li>
                         ))}
@@ -380,7 +388,7 @@ export function TeamBillingPage({
                         className="w-full"
                         disabled
                       >
-                        Active plan
+                        {t("Active plan")}
                       </Button>
                     ) : needsPaymentMethod ? (
                       <Button
@@ -393,7 +401,7 @@ export function TeamBillingPage({
                         onClick={() => startPaymentSetup(true)}
                       >
                         <CreditCardIcon data-icon="inline-start" />
-                        Add payment method to upgrade
+                        {t("Add payment method to upgrade")}
                       </Button>
                     ) : (
                       <Button
@@ -407,8 +415,8 @@ export function TeamBillingPage({
                       >
                         <SparklesIcon data-icon="inline-start" />
                         {plan.amountCents > 0
-                          ? `Upgrade to ${plan.name}`
-                          : `Switch to ${plan.name}`}
+                          ? t("Upgrade to {name}", { name: plan.name })
+                          : t("Switch to {name}", { name: plan.name })}
                       </Button>
                     )}
                   </div>
@@ -421,8 +429,8 @@ export function TeamBillingPage({
 
       {subscriptions.length > 0 ? (
         <SettingsCard
-          title="Active subscriptions"
-          description="All Deployyy platform and product subscriptions billed to this team."
+          title={t("Active subscriptions")}
+          description={t("All Deployyy platform and product subscriptions billed to this team.")}
           data-testid="team-subscriptions-card"
         >
           <ul className="divide-y divide-border-secondary">
@@ -437,14 +445,14 @@ export function TeamBillingPage({
                       {sub.planName || sub.planCode}
                     </span>
                     <Badge variant="secondary">
-                      {sub.productSlug || sub.kind.toLowerCase()}
+                      {sub.productSlug || t.message(sub.kind.toLowerCase())}
                     </Badge>
                     <Badge
                       variant={
                         sub.status === "active" ? "secondary" : "warning"
                       }
                     >
-                      {sub.status}
+                      {t.message(sub.status)}
                     </Badge>
                   </div>
                   <div className="font-mono text-xs text-muted-foreground">
@@ -452,9 +460,9 @@ export function TeamBillingPage({
                   </div>
                 </div>
                 <div className="shrink-0 text-right text-sm font-medium">
-                  {formatMoney(sub.amountCents, sub.currency)}
+                  {formatMoney(sub.amountCents, sub.currency, locale)}
                   <span className="text-xs font-normal text-muted-foreground">
-                    /{sub.interval}
+                    /{t.message(sub.interval)}
                   </span>
                 </div>
               </li>
@@ -465,8 +473,8 @@ export function TeamBillingPage({
 
       <div ref={paymentMethodsRef}>
         <SettingsCard
-          title="Payment methods"
-          description="Cards and bank accounts on file for automatic invoice collection."
+          title={t("Payment methods")}
+          description={t("Cards and bank accounts on file for automatic invoice collection.")}
           headerAction={
             paymentMethods.length > 0 ? (
               <Button
@@ -479,7 +487,7 @@ export function TeamBillingPage({
                 data-testid="payment-method-add"
               >
                 <PlusIcon data-icon="inline-start" />
-                Add payment method
+                {t("Add payment method")}
               </Button>
             ) : undefined
           }
@@ -490,9 +498,9 @@ export function TeamBillingPage({
               {paymentMethods.map((method) => {
                 const brand =
                   method.method === "creditcard"
-                    ? (method.cardLabel ?? "Card")
+                    ? (method.cardLabel ?? t("Card"))
                     : method.method === "directdebit"
-                      ? "Bank account"
+                      ? t("Bank account")
                       : method.method === "paypal"
                         ? "PayPal"
                         : method.method
@@ -515,19 +523,22 @@ export function TeamBillingPage({
                     {method.default ? (
                       <Badge variant="secondary">
                         <CheckIcon data-icon="inline-start" />
-                        Default
+                        {t("Default")}
                       </Badge>
                     ) : null}
                     <span className="ml-auto text-xs text-muted-foreground">
                       {method.expiryDate ? (
                         <>
-                          Valid until{" "}
-                          <DateTimeFormat
-                            date={method.expiryDate}
-                            month="2-digit"
-                            year="numeric"
-                            timeZone="UTC"
-                          />
+                          {t("Valid until {date}", {
+                            date: (
+                              <DateTimeFormat
+                                date={method.expiryDate}
+                                month="2-digit"
+                                year="numeric"
+                                timeZone="UTC"
+                              />
+                            ),
+                          })}
                         </>
                       ) : null}
                     </span>
@@ -538,7 +549,7 @@ export function TeamBillingPage({
                           <Button
                             size="icon-sm"
                             variant="ghost"
-                            aria-label={`${label} actions`}
+                            aria-label={t("{label} actions", { label })}
                           />
                         }
                       >
@@ -558,18 +569,18 @@ export function TeamBillingPage({
                               onCompleted(_r, errors) {
                                 if (errors?.length) {
                                   toast.error(
-                                    errors[0]?.message ?? "Could not set default"
+                                    errors[0]?.message ?? t("Could not set default")
                                   )
                                   return
                                 }
-                                toast.success(`${label} set as default`)
+                                toast.success(t("{label} set as default", { label }))
                               },
                               onError: (e) => { toast.error(e.message) },
                             })
                           }
                         >
                           <StarIcon />
-                          Set as default
+                          {t("Set as default")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           variant="destructive"
@@ -585,18 +596,18 @@ export function TeamBillingPage({
                               onCompleted(_r, errors) {
                                 if (errors?.length) {
                                   toast.error(
-                                    errors[0]?.message ?? "Could not remove method"
+                                    errors[0]?.message ?? t("Could not remove method")
                                   )
                                   return
                                 }
-                                toast.success(`Removed ${label}`)
+                                toast.success(t("Removed {label}", { label }))
                               },
                               onError: (e) => { toast.error(e.message) },
                             })
                           }
                         >
                           <Trash2Icon />
-                          Remove
+                          {t("Remove")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -607,8 +618,8 @@ export function TeamBillingPage({
           ) : (
             <EmptyState
               graphic={<CreditCardIcon aria-hidden />}
-              heading="No payment method"
-              subheading="Add a card or SEPA direct debit right here — invoices across all Deployyy products are charged automatically."
+              heading={t("No payment method")}
+              subheading={t("Add a card or SEPA direct debit right here — invoices across all Deployyy products are charged automatically.")}
               primaryAction={
                 <Button
                   size="sm"
@@ -619,7 +630,7 @@ export function TeamBillingPage({
                   data-testid="payment-method-add"
                 >
                   <PlusIcon data-icon="inline-start" />
-                  Add payment method
+                  {t("Add payment method")}
                 </Button>
               }
             />
@@ -628,8 +639,8 @@ export function TeamBillingPage({
       </div>
 
       <SettingsCard
-        title="Billing details"
-        description="Legal entity, VAT number, and address printed on every invoice."
+        title={t("Billing details")}
+        description={t("Legal entity, VAT number, and address printed on every invoice.")}
         headerAction={
           <Button
             size="sm"
@@ -640,18 +651,18 @@ export function TeamBillingPage({
             data-testid="billing-details-edit"
           >
             <PencilIcon data-icon="inline-start" />
-            Edit details
+            {t("Edit details")}
           </Button>
         }
         data-testid="billing-details"
       >
         {customer ? (
           <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-muted-foreground">Legal name</dt>
+            <dt className="text-muted-foreground">{t("Legal name")}</dt>
             <dd>{customer.legalName || customer.name || "—"}</dd>
-            <dt className="text-muted-foreground">Billing email</dt>
+            <dt className="text-muted-foreground">{t("Billing email")}</dt>
             <dd>{customer.email || "—"}</dd>
-            <dt className="text-muted-foreground">Address</dt>
+            <dt className="text-muted-foreground">{t("Address")}</dt>
             <dd>
               {[
                 customer.addressLine1,
@@ -662,25 +673,31 @@ export function TeamBillingPage({
                 .filter(Boolean)
                 .join(", ") || "—"}
             </dd>
-            <dt className="text-muted-foreground">VAT / Tax ID</dt>
+            <dt className="text-muted-foreground">{t("VAT / Tax ID")}</dt>
             <dd className="font-mono text-xs">
               {customer.taxIdentificationNumber || "—"}
             </dd>
           </dl>
         ) : (
           <p className="text-sm text-muted-foreground">
-            Billing profile will be created when you edit details or add a
-            payment method.
+            {t("Billing profile will be created when you edit details or add a payment method.")}
           </p>
         )}
       </SettingsCard>
 
       <SettingsCard
-        title="Monthly spend & budget"
-        description="Current billing period spend and optional monthly spend cap."
+        title={t("Monthly spend & budget")}
+        description={t("Current billing period spend and optional monthly spend cap.")}
         note={
           spend?.currency
-            ? `Current period: ${formatMoney(spend.amountCents, spend.currency)} (previous: ${formatMoney(spend.previousAmountCents, spend.currency)})`
+            ? t("Current period: {amount} (previous: {previous})", {
+                amount: formatMoney(spend.amountCents, spend.currency, locale),
+                previous: formatMoney(
+                  spend.previousAmountCents,
+                  spend.currency,
+                  locale
+                ),
+              })
             : undefined
         }
         action={
@@ -697,18 +714,18 @@ export function TeamBillingPage({
                     onCompleted(_r, errors) {
                       if (errors?.length) {
                         toast.error(
-                          errors[0]?.message ?? "Could not remove budget"
+                          errors[0]?.message ?? t("Could not remove budget")
                         )
                         return
                       }
                       setBudgetAmount("")
-                      toast.success("Spend limit removed")
+                      toast.success(t("Spend limit removed"))
                     },
                     onError: (e) => { toast.error(e.message) },
                   })
                 }
               >
-                Remove limit
+                {t("Remove limit")}
               </Button>
             ) : null}
             <Button
@@ -719,7 +736,7 @@ export function TeamBillingPage({
               onClick={() => {
                 const euros = Number(budgetAmount)
                 if (!Number.isFinite(euros) || euros <= 0) {
-                  toast.error("Enter a positive budget amount")
+                  toast.error(t("Enter a positive budget amount"))
                   return
                 }
                 commitBudget({
@@ -737,39 +754,40 @@ export function TeamBillingPage({
                   onCompleted(_r, errors) {
                     if (errors?.length) {
                       toast.error(
-                        errors[0]?.message ?? "Could not update budget"
+                        errors[0]?.message ?? t("Could not update budget")
                       )
                       return
                     }
-                    toast.success("Monthly spend limit updated")
+                    toast.success(t("Monthly spend limit updated"))
                   },
                   onError: (e) => { toast.error(e.message) },
                 })
               }}
             >
               <WalletIcon data-icon="inline-start" />
-              Save limit
+              {t("Save limit")}
             </Button>
           </div>
         }
       >
         <Field>
           <FieldLabel htmlFor="billing-budget-amount">
-            Monthly spend limit ({team.budget?.currency ?? spend?.currency ?? "EUR"})
+            {t("Monthly spend limit ({currency})", {
+                currency: team.budget?.currency ?? spend?.currency ?? "EUR",
+              })}
           </FieldLabel>
           <Input
             id="billing-budget-amount"
             type="number"
             min="1"
             step="1"
-            placeholder="No limit set"
+            placeholder={t("No limit set")}
             value={budgetAmount}
             disabled={!budgetAbility.allowed}
             onChange={(e) => setBudgetAmount(e.target.value)}
           />
           <FieldDescription>
-            Receive alerts and optional enforcement when spend approaches this
-            amount.
+            {t("Receive alerts and optional enforcement when spend approaches this amount.")}
           </FieldDescription>
         </Field>
       </SettingsCard>
@@ -779,7 +797,7 @@ export function TeamBillingPage({
       <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle icon={CreditCardIcon}>Billing details</DialogTitle>
+            <DialogTitle icon={CreditCardIcon}>{t("Billing details")}</DialogTitle>
           </DialogHeader>
           <FieldVariant value="pill">
             <form
@@ -811,38 +829,38 @@ export function TeamBillingPage({
               <TextField
                 control={profileForm.control}
                 name="legalName"
-                label="Legal name"
+                label={t("Legal name")}
               />
               <EmailField
                 control={profileForm.control}
                 name="email"
-                label="Billing email"
+                label={t("Billing email")}
               />
               <TextField
                 control={profileForm.control}
                 name="addressLine1"
-                label="Address"
+                label={t("Address")}
               />
               <TextField
                 control={profileForm.control}
                 name="zipcode"
-                label="Postal code"
+                label={t("Postal code")}
               />
               <TextField
                 control={profileForm.control}
                 name="city"
-                label="City"
+                label={t("City")}
               />
               <TextField
                 control={profileForm.control}
                 name="taxIdentificationNumber"
-                label="VAT / Tax ID"
+                label={t("VAT / Tax ID")}
               />
               <DialogFormFooter
                 form={profileForm}
                 submit={
                   <SubmitButton control={profileForm.control}>
-                    Save
+                    {t("Save")}
                   </SubmitButton>
                 }
               />
@@ -853,7 +871,7 @@ export function TeamBillingPage({
 
       <FormErrorSnackbar control={profileForm.control} />
       <FormSuccessSnackbar control={profileForm.control}>
-        Saved billing details
+        {t("Saved billing details")}
       </FormSuccessSnackbar>
     </TeamPage>
   )

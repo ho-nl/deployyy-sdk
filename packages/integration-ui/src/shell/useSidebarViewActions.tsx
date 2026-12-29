@@ -1,7 +1,7 @@
 "use client"
 
 import { CopyIcon, EllipsisIcon, PencilIcon, Trash2Icon } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { useRouter, useT } from "@deployyy/ui/I18n"
 import * as React from "react"
 import { useForm } from "react-hook-form"
 
@@ -61,6 +61,7 @@ export function useSidebarViewActions({
   table: string
   activeView: string | null
 }) {
+  const t = useT()
   const router = useRouter()
   const { teamViews, views } = useTableViews(teamSlug, table)
   const saving = useDialogItem<ViewDraft>()
@@ -80,7 +81,7 @@ export function useSidebarViewActions({
         render={
           <button
             type="button"
-            aria-label={`More actions for ${target.name}`}
+            aria-label={t("More actions for {name}", { name: target.name })}
             onClick={(event) => event.stopPropagation()}
             className="absolute top-1 right-1 flex size-[22px] items-center justify-center rounded-element text-sidebar-muted-foreground opacity-0 transition-opacity duration-150 group-focus-within/menu-sub-item:opacity-100 group-hover/menu-sub-item:opacity-100 hover:bg-sidebar-hover hover:text-sidebar-accent-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-sidebar-ring focus-visible:outline-solid data-popup-open:opacity-100 sidebar-folded:hidden"
             data-testid="sidebar-view-actions"
@@ -105,13 +106,13 @@ export function useSidebarViewActions({
             data-testid="sidebar-view-rename"
           >
             <PencilIcon aria-hidden />
-            Rename view
+            {t("Rename view")}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem
           onClick={() =>
             openDraft({
-              name: `Copy of ${target.name}`,
+              name: t("Copy of {name}", { name: target.name }),
               query: target.query,
               columns: target.columns,
               table: target.table,
@@ -121,7 +122,7 @@ export function useSidebarViewActions({
           data-testid="sidebar-view-duplicate"
         >
           <CopyIcon aria-hidden />
-          Duplicate view
+          {t("Duplicate view")}
         </DropdownMenuItem>
         {target.saved ? (
           <DropdownMenuItem
@@ -133,7 +134,7 @@ export function useSidebarViewActions({
             data-testid="sidebar-view-delete"
           >
             <Trash2Icon aria-hidden />
-            Delete view
+            {t("Delete view")}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>
@@ -146,7 +147,7 @@ export function useSidebarViewActions({
         <DialogContent>
           <DialogHeader>
             <DialogTitle icon={saving.item?.id ? PencilIcon : CopyIcon}>
-              {saving.item?.id ? "Rename view" : "Duplicate view"}
+              {saving.item?.id ? t("Rename view") : t("Duplicate view")}
             </DialogTitle>
           </DialogHeader>
           <FieldVariant value="pill">
@@ -158,7 +159,7 @@ export function useSidebarViewActions({
                 const trimmed = name.trim()
                 if (!next || !teamViews) return
                 if (!trimmed) {
-                  form.setError("name", { message: "Enter a name" })
+                  form.setError("name", { message: t("Enter a name") })
                   return
                 }
                 const payload = {
@@ -186,7 +187,7 @@ export function useSidebarViewActions({
               <TextField
                 control={form.control}
                 name="name"
-                label="View name"
+                label={t("View name")}
                 maxLength={40}
                 required
                 autoFocus
@@ -198,7 +199,7 @@ export function useSidebarViewActions({
                     control={form.control}
                     data-testid="sidebar-view-save-submit"
                   >
-                    Save
+                    {t("Save")}
                   </SubmitButton>
                 }
               />
@@ -211,18 +212,18 @@ export function useSidebarViewActions({
         <DialogContent>
           <DialogHeader>
             <DialogTitle icon={Trash2Icon}>
-              Delete view {deleting.item?.name}
+              {t("Delete view {name}", { name: deleting.item?.name })}
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Each member of the team loses this view.
+            {t("Each member of the team loses this view.")}
           </p>
           {deleteError ? (
             <Alert variant="destructive">{deleteError}</Alert>
           ) : null}
           <DialogFooter>
             <DialogClose render={<Button variant="outline" />}>
-              Cancel
+              {t("Cancel")}
             </DialogClose>
             <Button
               tone="critical"
@@ -243,7 +244,7 @@ export function useSidebarViewActions({
               }}
               data-testid="sidebar-view-delete-confirm"
             >
-              Delete view
+              {t("Delete view")}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
+import { useT } from "@deployyy/ui/I18n"
 
 import { XIcon } from "lucide-react"
 
@@ -243,6 +244,7 @@ function DrawerPaint({
   backdrop?: boolean
   showCloseButton?: boolean
 }) {
+  const t = useT()
   return (
     <>
       {backdrop && <div data-slot="drawer-overlay" className={OVERLAY} />}
@@ -267,7 +269,7 @@ function DrawerPaint({
           <Button
             variant="outline"
             size="icon"
-            aria-label="Close"
+            aria-label={t("Close")}
             tabIndex={-1}
             data-slot="dialog-close"
             className={closeClass(swipeDirection)}

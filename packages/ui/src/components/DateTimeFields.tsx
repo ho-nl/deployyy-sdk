@@ -3,20 +3,15 @@
 import { dateTimeFormat } from "../lib/intl"
 import { useHydrated } from "../lib/hydrated"
 import type { ComponentProps } from "react"
+import { useLocale } from "./I18n"
 import { Input } from "./Input"
 import { rangeInstant, type RangeOptions } from "../lib/range"
 import { shortTimeZone } from "../lib/timeZoneLabel"
 import { useTimeZone } from "../lib/useTimeZone"
 import { cn } from "../lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
-const longDate = dateTimeFormat({ dateStyle: "long", timeZone: "UTC" })
-const mediumDate = dateTimeFormat({ dateStyle: "medium", timeZone: "UTC" })
-const shortDate = dateTimeFormat({
-  day: "2-digit",
-  month: "2-digit",
-  year: "2-digit",
-  timeZone: "UTC",
-})
+
 
 export function PickerTimeZone({
   range = false,
@@ -31,6 +26,7 @@ export function PickerTimeZone({
   timezone?: string
   className?: string
 }) {
+  const t = useT()
   const hydrated = useHydrated()
   const browserZone = useTimeZone()
   const timeZone = timezone ?? browserZone
@@ -42,8 +38,8 @@ export function PickerTimeZone({
     >
       {timeZone === "UTC"
         ? range
-          ? "Times in UTC"
-          : "Time in UTC"
+          ? t("Times in UTC")
+          : t("Time in UTC")
         : shortTimeZone(timeZone, from, to)}
     </span>
   )
@@ -78,12 +74,18 @@ export function DateTimeFields({
   invalid?: boolean
   onChange: (value: string) => void
 }) {
+  const t = useT()
   const [day = "", time = ""] = value.split("T")
   const [firstDay, firstTime] = earliest?.split("T") ?? []
   const [lastDay, lastTime] = latest?.split("T") ?? []
   const stamp = rangeInstant(day, "date")
-  const fullDate = Number.isFinite(stamp) ? longDate.format(stamp) : undefined
-  const dateLabel = label || "Date"
+  const locale = useLocale()
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    dateTimeFormat({ ...options, timeZone: "UTC" }, locale).format(stamp)
+  const fullDate = Number.isFinite(stamp)
+    ? format({ dateStyle: "long" })
+    : undefined
+  const dateLabel = label || t("Date")
   const hasTime = mode === "time"
   return (
     <div
@@ -94,7 +96,7 @@ export function DateTimeFields({
     >
       <div className="@container/date-field relative min-w-0">
         <Input
-          aria-label={hasTime && label ? `${label} date` : dateLabel}
+          aria-label={hasTime && label ? t("{label} date", { label }) : dateLabel}
           type="date"
           className="peer px-1 text-xs text-transparent focus:text-foreground @min-[7rem]/date-field:px-2.5 @min-[7rem]/date-field:text-sm [&::-webkit-calendar-picker-indicator]:hidden"
           min={firstDay}
@@ -117,10 +119,10 @@ export function DateTimeFields({
           {fullDate ? (
             <>
               <span className="@min-[7rem]/date-field:hidden">
-                {shortDate.format(stamp)}
+                {format({ day: "2-digit", month: "2-digit", year: "2-digit" })}
               </span>
               <span className="hidden @min-[7rem]/date-field:inline @min-[10rem]/date-field:hidden">
-                {mediumDate.format(stamp)}
+                {format({ dateStyle: "medium" })}
               </span>
               <span className="hidden @min-[10rem]/date-field:inline">
                 {fullDate}
@@ -133,7 +135,7 @@ export function DateTimeFields({
       </div>
       {hasTime ? (
         <PickerTimeField
-          aria-label={label ? `${label} time` : "Time"}
+          aria-label={label ? t("{label} time", { label }) : t("Time")}
           min={day === firstDay ? firstTime : undefined}
           max={day === lastDay ? lastTime : undefined}
           value={time}

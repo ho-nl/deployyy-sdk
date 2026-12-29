@@ -1,5 +1,6 @@
 "use client"
 
+import type { Message } from "@deployyy/ui/I18n"
 import { useSearchParams } from "next/navigation"
 import { FileClockIcon } from "lucide-react"
 import { useMemo, useState } from "react"
@@ -11,6 +12,7 @@ import { Badge } from "@deployyy/ui/Badge"
 import type { DataTableColumn } from "@deployyy/ui/DataTable"
 import { EmptyState } from "@deployyy/ui/EmptyState"
 import { UrlFilters } from "@deployyy/ui/UrlFilters"
+import { useT } from "@deployyy/ui/I18n"
 
 import { useTableViews } from "../../hooks/useTableViews.ts"
 import { DateFormat } from "../../intl/DateTimeFormat.tsx"
@@ -38,23 +40,20 @@ type Entry = NonNullable<
   NonNullable<TeamAudit_team$data["allAuditEntries"]>["edges"][number]["node"]
 >
 
-const CHANNELS: Record<string, string> = {
+const CHANNELS: Record<string, Message | "API"> = {
   console: "Console",
   api: "API",
   mcp: "Agent",
   platform: "Platform",
 }
 
-const OUTCOMES: Record<string, { label: string; variant: "secondary" | "warning" | "destructive" }> = {
+const OUTCOMES: Record<string, { label: Message; variant: "secondary" | "warning" | "destructive" }> = {
   SUCCEEDED: { label: "Succeeded", variant: "secondary" },
   REFUSED: { label: "Refused", variant: "warning" },
   FAILED: { label: "Failed", variant: "destructive" },
 }
 
-const AUDIT_VIEWS = [
-  { id: "failed", name: "Failed", query: "outcome=FAILED" },
-  { id: "refused", name: "Refused", query: "outcome=REFUSED" },
-]
+
 
 function humanizeOperation(name: string): string {
   return name
@@ -62,15 +61,16 @@ function humanizeOperation(name: string): string {
     .replace(/^\w/, (letter) => letter.toUpperCase())
 }
 
-function actorLabel(entry: Entry): string {
+function actorLabel(entry: Entry): string | null {
   return (
     entry.actor.name ||
     entry.actor.email ||
-    (entry.actor.kind === "system" ? "Platform" : entry.actor.sub || "Unknown")
+    (entry.actor.kind === "system" ? "Platform" : entry.actor.sub)
   )
 }
 
 export function TeamAuditPage({ slug }: { slug: string }) {
+  const t = useT()
   const params = useSearchParams()
   const outcomeParam = params.get("outcome") ?? ""
   const viaParam = params.get("via") ?? ""
@@ -98,11 +98,11 @@ export function TeamAuditPage({ slug }: { slug: string }) {
   const team = data.team
   if (!team) {
     return (
-      <TeamPage width="base" title="Audit">
+      <TeamPage width="base" title={t("Audit")}>
         <Alert variant="destructive">
-          <AlertTitle>Team not found</AlertTitle>
+          <AlertTitle>{t("Team not found")}</AlertTitle>
           <AlertDescription>
-            You do not have access to this team or it no longer exists.
+            {t("You do not have access to this team or it no longer exists.")}
           </AlertDescription>
         </Alert>
       </TeamPage>
@@ -111,12 +111,12 @@ export function TeamAuditPage({ slug }: { slug: string }) {
 
   if (!team.actions.auditRead.allowed) {
     return (
-      <TeamPage width="base" title="Audit">
+      <TeamPage width="base" title={t("Audit")}>
         <Alert>
-          <AlertTitle>Audit log unavailable</AlertTitle>
+          <AlertTitle>{t("Audit log unavailable")}</AlertTitle>
           <AlertDescription>
             {team.actions.auditRead.message ||
-              "Only team owners can read the audit log."}
+              t("Only team owners can read the audit log.")}
           </AlertDescription>
         </Alert>
       </TeamPage>
@@ -124,7 +124,7 @@ export function TeamAuditPage({ slug }: { slug: string }) {
   }
 
   return (
-    <TeamPage width="base" title="Audit">
+    <TeamPage width="base" title={t("Audit")}>
       <UrlFilters>
         <AuditTable teamKey={team} teamViews={teamViews} />
       </UrlFilters>
@@ -139,6 +139,7 @@ function AuditTable({
   teamKey: TeamAudit_team$key
   teamViews: ReturnType<typeof useTableViews>["teamViews"]
 }) {
+  const t = useT()
   const pagination = usePaginationFragment(TeamAudit_teamNode, teamKey)
   const { data } = pagination
   const [selected, setSelected] = useState<Entry | null>(null)
@@ -155,7 +156,7 @@ function AuditTable({
     () => [
       {
         id: "at",
-        header: "Time",
+        header: t("Time"),
         enableSorting: false,
         cell: ({ row: { original } }) => (
           <span className="whitespace-nowrap text-xs text-muted-foreground">
@@ -165,11 +166,11 @@ function AuditTable({
       },
       {
         id: "actor",
-        header: "Actor",
+        header: t("Actor"),
         enableSorting: false,
-        accessorFn: actorLabel,
+        accessorFn: (entry) => actorLabel(entry) || t("Unknown"),
         cell: ({ row: { original } }) => {
-          const name = actorLabel(original)
+          const name = actorLabel(original) || t("Unknown")
           return (
             <div className="flex items-center gap-2 min-w-0">
               {original.actor.avatar ? (
@@ -190,9 +191,9 @@ function AuditTable({
       },
       {
         id: "operation",
-        header: "Action",
+        header: t("Action"),
         enableSorting: false,
-        meta: { primary: true, filter: "text", filterLabel: "Filter audit events" },
+        meta: { primary: true, filter: "text", filterLabel: t("Filter audit events") },
         accessorFn: (row) => `${humanizeOperation(row.operation)} ${row.operation}`,
         cell: ({ row: { original } }) => (
           <button
@@ -213,43 +214,44 @@ function AuditTable({
       },
       {
         id: "outcome",
-        header: "Outcome",
+        header: t("Outcome"),
         enableSorting: false,
         filterFn: "equalsString",
         meta: {
           filter: "select",
           param: "outcome",
-          filterLabel: "Outcome",
+          filterLabel: t("Outcome"),
           filterOptions: [
-            { value: "SUCCEEDED", label: "Succeeded" },
-            { value: "REFUSED", label: "Refused" },
-            { value: "FAILED", label: "Failed" },
+            { value: "SUCCEEDED", label: t("Succeeded") },
+            { value: "REFUSED", label: t("Refused") },
+            { value: "FAILED", label: t("Failed") },
           ],
         },
         cell: ({ row: { original } }) => {
-          const info = OUTCOMES[original.outcome] ?? {
-            label: original.outcome,
-            variant: "secondary" as const,
-          }
-          return <Badge variant={info.variant}>{info.label}</Badge>
+          const info = OUTCOMES[original.outcome]
+          return (
+            <Badge variant={info?.variant ?? "secondary"}>
+              {info ? t(info.label) : original.outcome}
+            </Badge>
+          )
         },
       },
       {
         id: "via",
-        header: "Channel",
+        header: t("Channel"),
         enableSorting: false,
         meta: {
           filter: "select",
           param: "via",
-          filterLabel: "Channel",
+          filterLabel: t("Channel"),
           filterOptions: Object.entries(CHANNELS).map(([value, label]) => ({
             value,
-            label,
+            label: t.message(label),
           })),
         },
         cell: ({ row: { original } }) => (
           <span className="text-xs text-muted-foreground">
-            {CHANNELS[original.via] ?? original.via}
+            {t.message(CHANNELS[original.via] ?? original.via)}
           </span>
         ),
       },
@@ -261,7 +263,10 @@ function AuditTable({
     <>
       <ConnectionTable
         id="team-audit"
-        views={AUDIT_VIEWS}
+        views={[
+          { id: "failed", name: t("Failed"), query: "outcome=FAILED" },
+          { id: "refused", name: t("Refused"), query: "outcome=REFUSED" },
+        ]}
         teamViews={teamViews}
         columns={columns}
         data={entries}
@@ -269,14 +274,14 @@ function AuditTable({
         rowClassName="relative cursor-pointer"
         pagination={pagination}
         pageSize={30}
-        emptyLabel="No audit entries"
+        emptyLabel={t("No audit entries")}
         testId="audit-table"
       />
 
       <Drawer
         open={Boolean(selected)}
         onOpenChange={(open) => !open && setSelected(null)}
-        label="Audit entry details"
+        label={t("Audit entry details")}
         size="small"
       >
         {selected ? (
@@ -288,37 +293,39 @@ function AuditTable({
             </DrawerHeader>
             <DrawerBody>
               <DrawerSections>
-                <Section title="Event">
+                <Section title={t("Event")}>
                   <Facts>
-                    <Fact term="Time">
+                    <Fact term={t("Time")}>
                       <DateFormat date={selected.at} />
                     </Fact>
-                    <Fact term="Actor">{actorLabel(selected)}</Fact>
-                    <Fact term="Operation">
+                    <Fact term={t("Actor")}>{actorLabel(selected) || t("Unknown")}</Fact>
+                    <Fact term={t("Operation")}>
                       <code className="font-mono text-xs">
                         {selected.operation}
                       </code>
                     </Fact>
-                    <Fact term="Outcome">
+                    <Fact term={t("Outcome")}>
                       <Badge
                         variant={
                           OUTCOMES[selected.outcome]?.variant ?? "secondary"
                         }
                       >
-                        {OUTCOMES[selected.outcome]?.label ?? selected.outcome}
+                        {t.message(
+                          OUTCOMES[selected.outcome]?.label ?? selected.outcome
+                        )}
                       </Badge>
                     </Fact>
-                    <Fact term="Channel">
-                      {CHANNELS[selected.via] ?? selected.via}
+                    <Fact term={t("Channel")}>
+                      {t.message(CHANNELS[selected.via] ?? selected.via)}
                     </Fact>
                     {selected.detail ? (
-                      <Fact term="Detail">{selected.detail}</Fact>
+                      <Fact term={t("Detail")}>{selected.detail}</Fact>
                     ) : null}
                   </Facts>
                 </Section>
 
                 {selected.changes.length > 0 ? (
-                  <Section title="Changes">
+                  <Section title={t("Changes")}>
                     <div className="grid gap-3">
                       {selected.changes.map((c, idx) => (
                         <div

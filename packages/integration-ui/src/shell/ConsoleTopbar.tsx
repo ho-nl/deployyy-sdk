@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@deployyy/ui/Link"
 import { ChevronDownIcon, ChevronLeftIcon } from "lucide-react"
 import * as React from "react"
 import {
@@ -44,6 +44,7 @@ import {
 } from "@deployyy/ui/DropdownMenu"
 import { SidebarTrigger } from "@deployyy/ui/Sidebar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@deployyy/ui/Tooltip"
+import { useT } from "@deployyy/ui/I18n"
 
 import { useHeaderSlots, useHeaderTargets } from "./ConsolePanels.tsx"
 
@@ -57,6 +58,7 @@ export interface HeaderPlace {
 }
 
 export function ConsoleTopbar({ place }: { place?: HeaderPlace }) {
+  const t = useT()
   const { title, filters, actions } = useHeaderTargets()
   const inner = (
     <div
@@ -74,7 +76,7 @@ export function ConsoleTopbar({ place }: { place?: HeaderPlace }) {
               <ButtonLink
                 variant="outline"
                 size="icon"
-                aria-label="Back"
+                aria-label={t("Back")}
                 data-testid="topbar-back"
                 className="shrink-0"
                 render={<Link prefetch={false} href={place.back} />}
@@ -83,7 +85,7 @@ export function ConsoleTopbar({ place }: { place?: HeaderPlace }) {
           >
             <ChevronLeftIcon />
           </TooltipTrigger>
-          <TooltipContent>Back</TooltipContent>
+          <TooltipContent>{t("Back")}</TooltipContent>
         </Tooltip>
       ) : null}
       <Breadcrumb className="-m-1 min-w-0 overflow-hidden p-1">
@@ -164,6 +166,7 @@ export function PageHeader({
   saveBar?: ReactNode
   filters?: ReactNode
 }) {
+  const t = useT()
   const slots = useHeaderSlots()
   if (!slots) return null
 
@@ -179,7 +182,7 @@ export function PageHeader({
                     <ButtonLink
                       variant="outline"
                       size="icon"
-                      aria-label="Back"
+                      aria-label={t("Back")}
                       data-testid="topbar-back"
                       className="shrink-0"
                       render={<Link prefetch={false} href={backHref} />}
@@ -188,7 +191,7 @@ export function PageHeader({
                 >
                   <ChevronLeftIcon />
                 </TooltipTrigger>
-                <TooltipContent>Back</TooltipContent>
+                <TooltipContent>{t("Back")}</TooltipContent>
               </Tooltip>
             </BreadcrumbItem>
           ) : null}
@@ -263,6 +266,7 @@ const TITLE_ROOM = 160
  * and folds excess or `data-menu` actions into a `More actions` dropdown.
  */
 function PageActions({ actions }: { actions: ReactNode }) {
+  const t = useT()
   const parts = Children.toArray(actions).flatMap((part) =>
     isValidElement<{ children?: ReactNode }>(part) && part.type === Fragment
       ? Children.toArray(part.props.children)
@@ -383,7 +387,7 @@ function PageActions({ actions }: { actions: ReactNode }) {
               <Button variant="outline" data-testid="topbar-more-actions" />
             }
           >
-            <span className="max-sm:sr-only">More actions</span>
+            <span className="max-sm:sr-only">{t("More actions")}</span>
             <ChevronDownIcon data-icon="inline-end" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

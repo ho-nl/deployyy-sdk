@@ -7,6 +7,7 @@ import { DotmHex2 } from "./DotmHex2"
 import { DotmHex3 } from "./DotmHex3"
 import { Dotm3x3_16 } from "./Dotm3x3_16"
 import { cn } from "../lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 /** Large hex variants; the browser picks one at random per page load. */
 const HEX_VARIANTS = [DotmHex1, DotmHex2, DotmHex3] as const
@@ -26,9 +27,11 @@ export interface LoaderProps {
 
 export function Loader({
   size = "large",
-  label = "Loading",
+  label: ownLabel,
   className,
 }: LoaderProps) {
+  const t = useT()
+  const label = ownLabel ?? t("Loading")
   // The server and the hydration render variant 0.
   const variant = useSyncExternalStore(noChange, pickVariant, () => 0)
 
@@ -56,7 +59,7 @@ export function Loader({
 }
 
 /** Centred large loader for Suspense fallbacks. */
-export function LoaderPanel({ label = "Loading" }: { label?: string }) {
+export function LoaderPanel({ label }: { label?: string }) {
   return (
     <div className="flex min-h-40 w-full flex-1 items-center justify-center">
       <Loader size="large" label={label} />

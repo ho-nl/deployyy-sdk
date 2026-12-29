@@ -1,7 +1,8 @@
 "use client"
 
-import Link, { useLinkStatus } from "next/link"
-import { usePathname } from "next/navigation"
+import Link from "@deployyy/ui/Link"
+import { useLinkStatus } from "next/link"
+import { usePathname } from "@deployyy/ui/I18n"
 import type { ReactNode } from "react"
 
 import { Spinner } from "@deployyy/ui/Spinner"

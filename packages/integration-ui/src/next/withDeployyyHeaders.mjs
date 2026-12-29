@@ -25,7 +25,7 @@ export function withDeployyyHeaders(nextConfig = {}) {
       return [
         ...base,
         {
-          source: "/debug/shell",
+          source: "/:lang?/debug/shell",
           headers: [
             {
               key: "Content-Security-Policy",

@@ -23,6 +23,7 @@ import { Popover, PopoverContent } from "./Popover"
 import { Textarea } from "./Textarea"
 import { ScrollArea } from "./ScrollArea"
 import { cn } from "../lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 /** The `$`, `${` or `${PART` before the cursor; `\${` is a literal. */
 const TOKEN = /(?<!\\)\$(\{?)([A-Za-z0-9_]*)$/
@@ -74,6 +75,7 @@ export function TemplateInput({
   variant?: "input" | "textarea" | "plain" | "group"
   ref?: Ref<Box>
 } & TemplateInputProps) {
+  const t = useT()
   const element = useRef<Box | null>(null)
   const list = useId()
   const [token, setToken] = useState<{
@@ -218,7 +220,7 @@ export function TemplateInput({
           onMouseDown={(event) => event.preventDefault()}
         >
           <ScrollArea className="min-h-0" viewportClassName="p-1.5">
-            <div id={list} role="listbox" aria-label="Variables">
+            <div id={list} role="listbox" aria-label={t("Variables")}>
               {matches.map(({ name, note, value, source }, index) => (
                 <div
                   key={name}

@@ -2,6 +2,9 @@
 
 import { useSyncExternalStore } from "react"
 
+import { useLocale, useT } from "@deployyy/ui/I18n"
+
+
 import { dateText, dateTimeFormat, toDate, type DateValue } from "./intl.ts"
 
 const noSubscription = () => () => {}
@@ -73,6 +76,7 @@ const FIELDS = [
 
 /** The server and hydration render in UTC, the browser's time zone after that; the parts carry `data-part`. */
 export function DateTimeFormat({ date, locale, className, ...options }: DateTimeFormatProps) {
+  const pageLocale = useLocale()
   const hydrated = useHydrated()
   const value = toDate(date)
   if (!value) return null
@@ -84,7 +88,7 @@ export function DateTimeFormat({ date, locale, className, ...options }: DateTime
       ...options,
       timeZone: options.timeZone ?? (hydrated ? undefined : "UTC"),
     },
-    locale
+    locale ?? pageLocale
   )
   return (
     <time dateTime={value.toISOString()} className={className}>
@@ -133,6 +137,8 @@ export function DateFormat({
   timeZone?: string
   className?: string
 }) {
+  const t = useT()
+  const locale = useLocale()
   const value = toDate(date)
   const minute = useNow()
   // A date within 2 minutes shows seconds, so it reads the clock each second.
@@ -144,34 +150,40 @@ export function DateFormat({
   return (
     <time
       dateTime={value.toISOString()}
-      title={dateTimeFormat({ dateStyle: "medium", timeStyle: "medium", timeZone: zone }).format(
-        value
-      )}
+      title={dateTimeFormat(
+        { dateStyle: "medium", timeStyle: "medium", timeZone: zone },
+        locale
+      ).format(value)}
       className={className}
     >
-      {dateText(value, now, zone)}
+      {dateText(value, now, zone, { t, locale })}
     </time>
   )
 }
 
 /** A moment of today or tomorrow: "in 25 minutes" or "in 1 hour" within 2 hours of now, else "at 05:00". The server and hydration render the time in UTC. */
 export function MomentFormat({ date, className }: { date: DateValue; className?: string }) {
+  const t = useT()
+  const locale = useLocale()
   const now = useNow()
   const value = toDate(date)
   if (!value) return null
   const minutes = now === null ? null : Math.round((value.getTime() - now) / MINUTE)
-  const time = dateTimeFormat({
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: now === null ? "UTC" : undefined,
-  }).format(value)
+  const time = dateTimeFormat(
+    {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: now === null ? "UTC" : undefined,
+    },
+    locale
+  ).format(value)
   return (
     <time dateTime={value.toISOString()} className={className}>
       {minutes !== null && minutes > 0 && minutes < 60
-        ? `in ${minutes} ${minutes === 1 ? "minute" : "minutes"}`
+        ? t(minutes === 1 ? "in {minutes} minute" : "in {minutes} minutes", { minutes })
         : minutes !== null && minutes >= 60 && minutes < 120
-          ? "in 1 hour"
-          : `at ${time}`}
+          ? t("in 1 hour")
+          : t("at {time}", { time })}
     </time>
   )
 }

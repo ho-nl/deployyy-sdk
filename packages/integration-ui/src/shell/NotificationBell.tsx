@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@deployyy/ui/Link"
 import {
   ArchiveIcon,
   BellIcon,
@@ -43,6 +43,7 @@ import { Tabs, TabsList, TabsTab } from "@deployyy/ui/Tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@deployyy/ui/Tooltip"
 import { toast } from "@deployyy/ui/lib/toast"
 import { cn } from "@deployyy/ui/lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 import { DateFormat } from "../intl/DateTimeFormat.tsx"
 import { ACCOUNT_NOTIFICATIONS_HREF } from "../context/PlatformAppContext.tsx"
@@ -99,8 +100,9 @@ export function NotificationBellPopover({
   onOpenChange?: (open: boolean) => void
   children: ReactNode
 }) {
+  const t = useT()
   const { folded, isMobile, setOpenMobile } = useSidebar()
-  const label = unread ? `Notifications, ${unread} unread` : "Notifications"
+  const label = unread ? t("Notifications, {unread} unread", { unread }) : t("Notifications")
   const button = (
     <Button
       variant="ghost"
@@ -128,7 +130,7 @@ export function NotificationBellPopover({
       sideOffset={8}
       tooltip={folded && !isMobile ? label : undefined}
       tooltipClassName="dark bg-[#141414] text-sidebar-accent-foreground ring-1 ring-white/10"
-      title="Notifications"
+      title={t("Notifications")}
       className="w-[26rem] max-w-[calc(100vw-2rem)]"
       trigger={button}
     >
@@ -151,6 +153,7 @@ export function NotificationBellPopover({
 }
 
 export function NotificationBell({ unread = 0 }: { unread?: number }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [liveUnread, setLiveUnread] = useState<number | null>(null)
 
@@ -176,8 +179,8 @@ export function NotificationBell({ unread = 0 }: { unread?: number }) {
       onOpenChange={setOpen}
     >
       {open ? (
-        <SectionBoundary name="Notifications">
-          <Suspense fallback={<LoaderPanel label="Loading notifications" />}>
+        <SectionBoundary name={t("Notifications")}>
+          <Suspense fallback={<LoaderPanel label={t("Loading notifications")} />}>
             <NotificationInbox />
           </Suspense>
         </SectionBoundary>
@@ -187,6 +190,7 @@ export function NotificationBell({ unread = 0 }: { unread?: number }) {
 }
 
 function NotificationInbox() {
+  const t = useT()
   const { viewer } = useLazyLoadQuery<NotificationInboxQuery>(
     NotificationInboxQueryNode,
     {},
@@ -197,7 +201,7 @@ function NotificationInbox() {
       <EmptyState
         className="py-10"
         graphic={<BellIcon aria-hidden />}
-        heading="No notifications"
+        heading={t("No notifications")}
       />
     )
   }
@@ -209,6 +213,7 @@ function NotificationInboxList({
 }: {
   viewer: NotificationInbox_viewer$key
 }) {
+  const t = useT()
   const [archived, setArchived] = useState(false)
   const [pending, startTransition] = useTransition()
   const { data, loadNext, hasNext, isLoadingNext, refetch } =
@@ -258,14 +263,14 @@ function NotificationInboxList({
         <div className="flex items-center gap-1 pb-2">
           <TabsList className="mr-auto">
             <TabsTab value="inbox">
-              Inbox
+              {t("Inbox")}
               {unreadCount > 0 ? (
                 <span className="rounded-full bg-muted px-1.5 text-xs text-foreground tabular-nums">
                   {unreadCount}
                 </span>
               ) : null}
             </TabsTab>
-            <TabsTab value="archive">Archive</TabsTab>
+            <TabsTab value="archive">{t("Archive")}</TabsTab>
           </TabsList>
           <Tooltip>
             <TooltipTrigger
@@ -273,7 +278,7 @@ function NotificationInboxList({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Mark all read"
+                  aria-label={t("Mark all read")}
                   disabled={!unreadCount || markingAllRead}
                   onClick={() =>
                     markAllRead({
@@ -287,7 +292,7 @@ function NotificationInboxList({
             >
               <CheckCheckIcon />
             </TooltipTrigger>
-            <TooltipContent>Mark all read</TooltipContent>
+            <TooltipContent>{t("Mark all read")}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger
@@ -295,7 +300,7 @@ function NotificationInboxList({
                 <ButtonLink
                   variant="ghost"
                   size="icon"
-                  aria-label="Preferences"
+                  aria-label={t("Preferences")}
                   render={
                     <Link prefetch={false} href={ACCOUNT_NOTIFICATIONS_HREF} />
                   }
@@ -304,7 +309,7 @@ function NotificationInboxList({
             >
               <SettingsIcon />
             </TooltipTrigger>
-            <TooltipContent>Preferences</TooltipContent>
+            <TooltipContent>{t("Preferences")}</TooltipContent>
           </Tooltip>
           {edges.length > 0 && !archived ? (
             <DropdownMenu>
@@ -316,7 +321,7 @@ function NotificationInboxList({
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label="More actions"
+                          aria-label={t("More actions")}
                           disabled={archivingAll}
                         />
                       }
@@ -325,7 +330,7 @@ function NotificationInboxList({
                 >
                   <EllipsisIcon />
                 </TooltipTrigger>
-                <TooltipContent>More actions</TooltipContent>
+                <TooltipContent>{t("More actions")}</TooltipContent>
               </Tooltip>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
@@ -337,7 +342,7 @@ function NotificationInboxList({
                     })
                   }
                 >
-                  Archive all
+                  {t("Archive all")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -387,8 +392,8 @@ function NotificationInboxList({
                         }
                       }}
                     >
-                      {node.title || node.kind || "Notification"}
-                      {node.actor ? ` by ${node.actor}` : null}
+                      {node.title || node.kind || t("Notification")}
+                      {node.actor ? ` ${t("by {actor}", { actor: node.actor })}` : null}
                     </p>
                     {node.body ? (
                       <p className="line-clamp-2 text-xs text-muted-foreground">
@@ -410,7 +415,7 @@ function NotificationInboxList({
                   <div className="relative flex w-8 shrink-0 flex-col items-center gap-2">
                     {node.read ? null : (
                       <span
-                        aria-label="Unread"
+                        aria-label={t("Unread")}
                         className="mt-2 size-2 rounded-full bg-primary"
                       />
                     )}
@@ -421,7 +426,7 @@ function NotificationInboxList({
                             <Button
                               variant="ghost"
                               size="icon-xs"
-                              aria-label="Archive"
+                              aria-label={t("Archive")}
                               disabled={archiving}
                               className="opacity-0 group-hover/notification:opacity-100 focus-visible:opacity-100"
                               onClick={() =>
@@ -436,7 +441,7 @@ function NotificationInboxList({
                         >
                           <ArchiveIcon />
                         </TooltipTrigger>
-                        <TooltipContent>Archive</TooltipContent>
+                        <TooltipContent>{t("Archive")}</TooltipContent>
                       </Tooltip>
                     )}
                   </div>
@@ -452,7 +457,7 @@ function NotificationInboxList({
                 loading={isLoadingNext}
                 onClick={() => loadNext(20)}
               >
-                Load more
+                {t("Load more")}
               </Button>
             </div>
           ) : null}
@@ -461,7 +466,7 @@ function NotificationInboxList({
         <EmptyState
           className={cn("py-10", pending && "opacity-60")}
           graphic={<BellIcon aria-hidden />}
-          heading="No notifications"
+          heading={t("No notifications")}
         />
       )}
     </div>

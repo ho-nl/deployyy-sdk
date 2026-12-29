@@ -31,6 +31,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table"
 import { useVirtualizer } from "@tanstack/react-virtual"
+import { useT } from "@deployyy/ui/I18n"
 import {
   ArrowDownIcon,
   ArrowUpDownIcon,
@@ -78,7 +79,10 @@ import {
 import { EmptyState } from "./EmptyState"
 import { ScrollArea } from "./ScrollArea"
 import { Skeleton } from "./Skeleton"
+import { useLocale } from "./I18n"
 import { RangePickerPanel, rangeLabel } from "./RangePicker"
+import { LOCALE } from "../lib/intl"
+import { translator } from "../lib/translate"
 import {
   rangeOfText,
   rangeText,
@@ -520,6 +524,7 @@ export function DataTable<TData extends RowData>({
     filter: { values: (param: string) => readonly string[] }
   ) => React.ReactNode
 }) {
+  const t = useT()
   const url = React.useContext(UrlFilterContext)
   const pending = React.useContext(RowsPending)
   const busy = (url?.pending ?? false) || !!loading
@@ -561,7 +566,7 @@ export function DataTable<TData extends RowData>({
                       selection.selectable?.(row.original) === false ? null : (
                       <Checkbox
                         className="z-10"
-                        aria-label={`Select ${selection.label(row.original)}`}
+                        aria-label={t("Select {label}", { label: selection.label(row.original) })}
                         checked={selection.selected.has(row.id)}
                         onCheckedChange={(checked) => {
                           const next = new Set(selection.selected)
@@ -943,7 +948,7 @@ export function DataTable<TData extends RowData>({
   const [selecting, setSelecting] = React.useState(false)
   const selectAll = selection ? (
     <Checkbox
-      aria-label="Select each row"
+      aria-label={t("Select each row")}
       checked={
         !!selectable.length &&
         selectable.every((row) => selection.selected.has(row))
@@ -965,17 +970,17 @@ export function DataTable<TData extends RowData>({
           render={<Button variant="ghost" size="sm" />}
           data-testid="table-bulk-count"
         >
-          {selection.selected.size} selected
+          {t("{count} selected", { count: selection.selected.size })}
           <ChevronDownIcon data-icon="inline-end" aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuItem
             onClick={() => selection.onChange(new Set(selectable))}
           >
-            Select all {selectable.length}
+            {t("Select all {count}", { count: selectable.length })}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => selection.onChange(new Set())}>
-            Deselect all
+            {t("Deselect all")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -1412,13 +1417,13 @@ export function DataTable<TData extends RowData>({
           onClick={() => setSelecting(true)}
           data-testid="data-table-select"
         >
-          Select
+          {t("Select")}
         </Button>
       ) : null}
       {modified ? (
         <>
           <IconButton
-            label="Reset view"
+            label={t("Reset view")}
             onClick={() => pickView(view)}
             testId="data-table-view-reset"
           >
@@ -1435,7 +1440,7 @@ export function DataTable<TData extends RowData>({
                   />
                 }
               >
-                Save
+                {t("Save")}
                 <ChevronsUpDownIcon
                   data-icon="inline-end"
                   className="text-icon-secondary"
@@ -1448,7 +1453,7 @@ export function DataTable<TData extends RowData>({
                   data-testid="data-table-view-update"
                 >
                   <RepeatIcon aria-hidden />
-                  Update view
+                  {t("Update view")}
                   <DropdownMenuShortcut>⌘S</DropdownMenuShortcut>
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -1456,7 +1461,7 @@ export function DataTable<TData extends RowData>({
                   data-testid="data-table-view-save-new"
                 >
                   <CirclePlusIcon aria-hidden />
-                  Save as new view
+                  {t("Save as new view")}
                   <DropdownMenuShortcut>⇧⌘S</DropdownMenuShortcut>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -1467,7 +1472,7 @@ export function DataTable<TData extends RowData>({
               onClick={saveAsNew}
               data-testid="data-table-view-save"
             >
-              Save
+              {t("Save")}
             </Button>
           )}
         </>
@@ -1477,7 +1482,7 @@ export function DataTable<TData extends RowData>({
           onClick={clearFilters}
           data-testid="data-table-filters-clear"
         >
-          Clear
+          {t("Clear")}
         </Button>
       ) : null}
     </>
@@ -1515,7 +1520,7 @@ export function DataTable<TData extends RowData>({
         <span className="flex items-center pr-1 pl-2">{selectAll}</span>
         {bulkActions ?? (
           <span className="px-1.5 text-sm text-muted-foreground">
-            0 selected
+            {t("{count} selected", { count: 0 })}
           </span>
         )}
         <Button
@@ -1527,7 +1532,7 @@ export function DataTable<TData extends RowData>({
             setSelecting(false)
           }}
         >
-          Done
+          {t("Done")}
         </Button>
       </div>
     ) : (
@@ -1609,7 +1614,7 @@ export function DataTable<TData extends RowData>({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {saving.item?.id ? "Rename view" : "Save view as"}
+              {saving.item?.id ? t("Rename view") : t("Save view as")}
             </DialogTitle>
           </DialogHeader>
           <form
@@ -1643,7 +1648,7 @@ export function DataTable<TData extends RowData>({
             <TextField
               control={viewForm.control}
               name="name"
-              label="View name"
+              label={t("View name")}
               maxLength={40}
               showCharacterCount
               required
@@ -1654,9 +1659,9 @@ export function DataTable<TData extends RowData>({
                 <SubmitButton
                   control={viewForm.control}
                   disabled={!teamViews}
-                  title={teamViews ? undefined : "This list has no team views"}
+                  title={teamViews ? undefined : t("This list has no team views")}
                 >
-                  Save
+                  {t("Save")}
                 </SubmitButton>
               }
             />
@@ -1669,7 +1674,7 @@ export function DataTable<TData extends RowData>({
   const emptyState = busy ? (
     <div className="h-32" />
   ) : filtered ? (
-    <EmptyState heading="No rows match the filter" />
+    <EmptyState heading={t("No rows match the filter")} />
   ) : typeof emptyLabel === "string" ? (
     <EmptyState heading={emptyLabel} />
   ) : (
@@ -1881,11 +1886,12 @@ export function TablePagination({
   page: number
   hasNext: boolean
 }) {
+  const t = useT()
   const paging = React.useContext(UrlFilterContext)?.paging
   if (!paging) throw new Error("TablePagination needs <UrlFilters pageParam>")
   return (
     <nav
-      aria-label="Pages"
+      aria-label={t("Pages")}
       data-slot="table-pagination"
       className="flex min-h-11.25 items-center gap-0.5 border-t p-2"
     >
@@ -1901,7 +1907,7 @@ export function TablePagination({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={label}
+                aria-label={t(label)}
                 disabled={!enabled}
                 onClick={() => paging.setPage(target)}
                 className="text-icon-secondary hover:text-icon-secondary-hover"
@@ -1911,7 +1917,7 @@ export function TablePagination({
           >
             <Icon className="size-5" />
           </TooltipTrigger>
-          <TooltipContent>{label}</TooltipContent>
+          <TooltipContent>{t(label)}</TooltipContent>
         </Tooltip>
       ))}
     </nav>
@@ -2589,6 +2595,7 @@ function ColumnHeader<TData extends RowData>({
 }: {
   header: Header<typeof dataTableFeatures, TData, unknown>
 }) {
+  const t = useT()
   const column = header.column
   const label = labelOf(column.columnDef)
   const meta = column.columnDef.meta
@@ -2627,7 +2634,7 @@ function ColumnHeader<TData extends RowData>({
       data-testid="data-table-sort"
       data-column={column.id}
       data-sorted={sorted || undefined}
-      aria-label={`Sort by ${fullLabelOf(column.columnDef)}`}
+      aria-label={t("Sort by {label}", { label: fullLabelOf(column.columnDef) })}
     >
       {meta?.numeric ? arrow : null}
       {title}
@@ -2683,7 +2690,11 @@ type Filter = {
 type TextFilter = Filter & { kind: "text" }
 
 /** The value of an applied filter as its token shows it, or `""` when the filter is not applied. */
-function summaryOf(filter: Filter, timeZone?: string): string {
+function summaryOf(
+  filter: Filter,
+  timeZone?: string,
+  language: Parameters<typeof rangeLabel>[2] = { t: translator({}), locale: LOCALE }
+): string {
   if (filter.kind === "dateRange") {
     if (filter.value.period)
       return (
@@ -2693,6 +2704,7 @@ function summaryOf(filter: Filter, timeZone?: string): string {
     return rangeLabel(
       filter.value,
       filter.range?.mode ?? "date",
+      language,
       rangeTimeZone(filter.value.timezone) ?? timeZone
     )
   }
@@ -2829,7 +2841,9 @@ function FilterBar({
   join: (alternative: number) => void
   end: React.ReactNode
 }) {
+  const t = useT()
   const list = React.useId()
+  const locale = useLocale()
   const timeZone = useTimeZone()
   const field = React.useRef<HTMLInputElement>(null)
   // The field mounts again at each place in the bar: the list anchors on the field that is on screen.
@@ -3024,7 +3038,7 @@ function FilterBar({
           ? [
               {
                 key: "or",
-                label: "OR",
+                label: t("OR"),
                 checked: false,
                 operator: true,
                 pick: () => {
@@ -3100,7 +3114,7 @@ function FilterBar({
         ...(edited.negation
           ? [false, true].map((not) => ({
               key: not ? "not" : "is",
-              label: not ? "Is not" : "Is",
+              label: not ? t("Is not") : t("Is"),
               checked: edited.negation?.not === not,
               pick: () => edited.negation?.set(not),
               operator: true,
@@ -3206,10 +3220,10 @@ function FilterBar({
       ? undefined
       : (search?.placeholder ??
         (search && filters.length
-          ? "Search and filter"
+          ? t("Search and filter")
           : search
-            ? "Search"
-            : "Filter"))
+            ? t("Search")
+            : t("Filter")))
   // The field with the OR and the filter that it adds, at its place in the bar.
   const fieldGroup = (
     <React.Fragment key="field">
@@ -3225,7 +3239,7 @@ function FilterBar({
           ref={setToken}
           className="my-1 flex h-5 shrink-0 items-center rounded-tag bg-surface-active pr-1 pl-1.5 text-xs whitespace-nowrap"
         >
-          {edited.label} {edited.negation?.not ? "is not" : "is"}
+          {edited.label} {edited.negation?.not ? t("is not") : t("is")}
         </span>
       ) : null}
       {listing && draft ? (
@@ -3245,7 +3259,7 @@ function FilterBar({
         aria-controls={searchOptions ? undefined : list}
         aria-autocomplete="list"
         aria-activedescendant={shown && !searchOptions ? active : undefined}
-        aria-label={search?.placeholder ?? "Search and filter"}
+        aria-label={search?.placeholder ?? t("Search and filter")}
         placeholder={placeholder}
         data-bar-stop
         value={listing ? query : draft}
@@ -3447,8 +3461,8 @@ function FilterBar({
                     ]
                   : []
             if (!filter) return [...leading, fieldGroup]
-            const summary = summaryOf(filter, timeZone)
-            const name = `${filter.label} ${filter.negation?.not ? "is not" : "is"}`
+            const summary = summaryOf(filter, timeZone, { t, locale })
+            const name = `${filter.label} ${filter.negation?.not ? t("is not") : t("is")}`
             const lit =
               editing === filter.key ||
               (armed && filter === applied[fieldAt - 1])
@@ -3492,7 +3506,7 @@ function FilterBar({
                       if (editing === filter.key) close()
                       field.current?.focus()
                     }}
-                    aria-label={`Remove ${name} ${summary}`}
+                    aria-label={t("Remove {name} {summary}", { name, summary })}
                     className={cn(
                       "-ml-px flex h-full items-center rounded-r-tag bg-info-surface pr-1 pl-1 text-info-foreground/70 hover:text-info-foreground",
                       lit && "bg-info-fill"
@@ -3509,7 +3523,7 @@ function FilterBar({
           {filters.length && (applied.length || draft) ? (
             <button
               type="button"
-              aria-label="Add filter"
+              aria-label={t("Add filter")}
               onClick={() => {
                 setEditing(null)
                 setAll(true)
@@ -3529,7 +3543,7 @@ function FilterBar({
       </ScrollArea>
       {search && draft && !applied.length ? (
         <IconButton
-          label="Clear search"
+          label={t("Clear search")}
           onClick={() => {
             replace("")
             field.current?.focus()
@@ -3586,12 +3600,12 @@ function FilterBar({
                 ref={optionSearch}
                 type="text"
                 role="combobox"
-                aria-label="Search options"
+                aria-label={t("Search options")}
                 aria-expanded={shown}
                 aria-controls={list}
                 aria-autocomplete="list"
                 aria-activedescendant={active}
-                placeholder="Search"
+                placeholder={t("Search")}
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value)
@@ -3627,7 +3641,7 @@ function FilterBar({
               id={list}
               className="min-h-0 overflow-y-auto overscroll-contain p-1.5"
               role="listbox"
-              aria-label={edited ? edited.label : "Filters"}
+              aria-label={edited ? edited.label : t("Filters")}
               aria-multiselectable={edited?.kind === "multiSelect" || undefined}
             >
               {source && edited?.kind === "multiSelect" ? (
@@ -3674,7 +3688,7 @@ function FilterBar({
                   className="px-2 py-1.5 text-sm text-muted-foreground"
                   role="status"
                 >
-                  No match
+                  {t("No match")}
                 </p>
               ) : null}
               {options.map((option, index) => (
@@ -3740,6 +3754,7 @@ function FilterMenuOption({
   active?: boolean
   onHover?: () => void
 }) {
+  const t = useT()
   const box = multiSelect && !option.operator
   return (
     <div
@@ -3781,7 +3796,7 @@ function FilterMenuOption({
       {active ? (
         <kbd className="flex h-5.5 items-center gap-1 rounded-tag border px-1.5 font-sans text-xs text-muted-foreground">
           <CornerDownLeftIcon className="size-3" aria-hidden />
-          Enter
+          {t("Enter")}
         </kbd>
       ) : null}
     </div>
@@ -3794,6 +3809,7 @@ const OR_CUTOUT_PATH =
 
 /** The word between two alternatives, with full-height superellipse(1.333) concave cutouts. With `remove`, a click, Backspace or Delete joins the two alternatives. */
 function Or({ remove }: { remove?: (or: Element) => void }) {
+  const t = useT()
   const shape = (
     <>
       <svg
@@ -3804,7 +3820,7 @@ function Or({ remove }: { remove?: (or: Element) => void }) {
       >
         <path d={OR_CUTOUT_PATH} />
       </svg>
-      <span className="relative text-xs leading-none font-normal">OR</span>
+      <span className="relative text-xs leading-none font-normal">{t("OR")}</span>
     </>
   )
   if (!remove)
@@ -3822,7 +3838,7 @@ function Or({ remove }: { remove?: (or: Element) => void }) {
         render={
           <button
             type="button"
-            aria-label="Remove OR"
+            aria-label={t("Remove OR")}
             onClick={(event) => remove(event.currentTarget)}
             onKeyDown={(event) => {
               if (event.key !== "Backspace" && event.key !== "Delete") return
@@ -3837,7 +3853,7 @@ function Or({ remove }: { remove?: (or: Element) => void }) {
       >
         {shape}
       </TooltipTrigger>
-      <TooltipContent>Remove OR</TooltipContent>
+      <TooltipContent>{t("Remove OR")}</TooltipContent>
     </Tooltip>
   )
 }
@@ -3861,11 +3877,12 @@ function FieldSpot({ move }: { move: () => void }) {
 
 /** The gap between two tokens of one alternative: a hover shows a muted OR, and a click splits the alternative there. */
 function OrGap({ split }: { split: () => void }) {
+  const t = useT()
   return (
     <button
       type="button"
       tabIndex={-1}
-      aria-label="Add OR"
+      aria-label={t("Add OR")}
       onMouseDown={(event) => event.preventDefault()}
       onClick={split}
       // The gap of the line holds the button (`-mx-1.5` cancels both `gap-x-1.5` gaps, so `w-1.5` -> `hover:w-11` matches `Or`'s exact 44px span).
@@ -3881,7 +3898,7 @@ function OrGap({ split }: { split: () => void }) {
         <path d={OR_CUTOUT_PATH} />
       </svg>
       <span className="pointer-events-none relative text-xs leading-none font-normal whitespace-nowrap opacity-0 transition-opacity duration-250 ease-emphasized group-hover/or:opacity-100 motion-reduce:transition-none">
-        OR
+        {t("OR")}
       </span>
     </button>
   )
@@ -3916,6 +3933,7 @@ function ColumnsMenu<TData extends RowData>({
   kindOf: (column: ColumnOf<TData>) => keyof typeof DIRECTIONS
   setSorting: (sort: ColumnSort) => void
 }) {
+  const t = useT()
   const [open, setOpen] = React.useState(false)
   const isShown = (column: ColumnOf<TData>) => visibility[column.id] ?? true
   const entriesOf = (list: readonly ColumnOf<TData>[]) =>
@@ -3937,7 +3955,7 @@ function ColumnsMenu<TData extends RowData>({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Columns"
+                  aria-label={t("Columns")}
                   className="text-icon-secondary"
                   data-testid="data-table-columns"
                 />
@@ -3947,7 +3965,7 @@ function ColumnsMenu<TData extends RowData>({
         >
           <Columns3Icon />
         </TooltipTrigger>
-        <TooltipContent>Columns</TooltipContent>
+        <TooltipContent>{t("Columns")}</TooltipContent>
       </Tooltip>
       <PopoverContent
         align="end"
@@ -3959,7 +3977,7 @@ function ColumnsMenu<TData extends RowData>({
               className="m-0.5 size-4 shrink-0 text-icon-secondary"
               aria-hidden
             />
-            <span className="flex-1">Sort by</span>
+            <span className="flex-1">{t("Sort by")}</span>
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -4015,7 +4033,7 @@ function ColumnsMenu<TData extends RowData>({
                       closeOnClick
                       data-testid="data-table-sort-direction"
                     >
-                      {label}
+                      {t.message(label)}
                     </DropdownMenuRadioItem>
                   ))}
                 </DropdownMenuRadioGroup>
@@ -4024,7 +4042,7 @@ function ColumnsMenu<TData extends RowData>({
           </div>
         ) : null}
         <div className="pt-1.5 pr-3 pb-0.5 pl-2 text-xs/4.5 text-icon-secondary">
-          Columns
+          {t("Columns")}
         </div>
         {columns.map((column, index) => {
           const label = fullLabelOf(column.columnDef)
@@ -4042,7 +4060,7 @@ function ColumnsMenu<TData extends RowData>({
               data-column={column.id}
               data-shown={on || undefined}
             >
-              {reorder.handle(index, `Move ${label}`)}
+              {reorder.handle(index, t("Move {label}", { label }))}
               <span className="flex-1 truncate">{label}</span>
               {!column.getCanHide() ? (
                 <span className="flex size-7 items-center justify-center text-disabled-foreground">
@@ -4050,7 +4068,7 @@ function ColumnsMenu<TData extends RowData>({
                 </span>
               ) : (
                 <IconButton
-                  label={on ? `Hide ${label}` : `Show ${label}`}
+                  label={on ? t("Hide {label}", { label }) : t("Show {label}", { label })}
                   onClick={() =>
                     setColumns(
                       columns.map((each) =>

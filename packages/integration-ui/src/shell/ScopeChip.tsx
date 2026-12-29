@@ -1,7 +1,7 @@
 "use client"
 
 import { PlusIcon, XIcon } from "lucide-react"
-import Link from "next/link"
+import Link from "@deployyy/ui/Link"
 import {
   createContext,
   use,
@@ -28,6 +28,7 @@ import {
   TooltipTrigger,
 } from "@deployyy/ui/Tooltip"
 import { cn } from "@deployyy/ui/lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 /** One item in a scope chip selector. */
 export interface ScopeOption {
@@ -128,6 +129,7 @@ export function ScopeChip({
   pending,
   create,
 }: ScopeLevel) {
+  const t = useT()
   const hovered = use(HoveredChip) === noun
   const [query, setQuery] = useState("")
   const popup = useRef<HTMLDivElement>(null)
@@ -182,7 +184,7 @@ export function ScopeChip({
         aria-label={
           chosen
             ? `${noun}: ${picked?.label ?? value}`
-            : `Select ${noun.toLowerCase()}`
+            : t("Select {noun}", { noun: noun.toLowerCase() })
         }
         aria-busy={pending || undefined}
         className={
@@ -198,8 +200,8 @@ export function ScopeChip({
         className="w-max max-w-[min(--spacing(72),var(--available-width))] min-w-(--anchor-width) overflow-hidden p-0"
         disableAnchorTracking
       >
-        <ComboboxSearch placeholder="Search" autoFocus items={options.length} />
-        <ComboboxEmpty className="py-3">No match</ComboboxEmpty>
+        <ComboboxSearch placeholder={t("Search")} autoFocus items={options.length} />
+        <ComboboxEmpty className="py-3">{t("No match")}</ComboboxEmpty>
         <ComboboxList className="p-1">
           {(option: ScopeOption) => (
             <ComboboxItem key={option.value} value={option}>
@@ -280,7 +282,7 @@ export function ScopeChip({
       {removable ? (
         <button
           type="button"
-          aria-label={`Remove ${noun.toLowerCase()}`}
+          aria-label={t("Remove {noun}", { noun: noun.toLowerCase() })}
           className="flex h-5 w-0 shrink-0 items-center justify-center overflow-hidden rounded-full opacity-0 transition-[width,margin,opacity] duration-250 ease-emphasized outline-none group-data-hovered/chip:mr-1 group-data-hovered/chip:-ml-2 group-data-hovered/chip:w-5 group-data-hovered/chip:opacity-100 hover:bg-white/14 focus-visible:mr-1 focus-visible:-ml-2 focus-visible:w-5 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring motion-reduce:transition-none [&_svg]:size-3.5 [&_svg]:shrink-0"
           onClick={onRemove}
         >

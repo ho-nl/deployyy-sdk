@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@deployyy/ui/Link"
 import {
   CheckIcon,
   LogOutIcon,
@@ -20,6 +20,7 @@ import {
   useSidebar,
 } from "@deployyy/ui/Sidebar"
 import { cn } from "@deployyy/ui/lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 export interface SwitcherTeam {
   slug: string
@@ -64,6 +65,7 @@ export function AccountSwitcher({
   signOutHref?: string
   className?: string
 }) {
+  const t = useT()
   const [open, setOpen] = React.useState(false)
   const { folded, isMobile, setOpenMobile } = useSidebar()
   const { setTheme, resolvedTheme } = useTheme()
@@ -91,7 +93,7 @@ export function AccountSwitcher({
         <PopoverOrSheet
           open={open}
           onOpenChange={setOpen}
-          title="Switch team"
+          title={t("Switch team")}
           side={isMobile ? "bottom" : "right"}
           align="end"
           sideOffset={8}
@@ -112,7 +114,7 @@ export function AccountSwitcher({
           className="w-64 p-1.5"
         >
           <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
-            Teams
+            {t("Teams")}
           </div>
           <ul className="flex flex-col gap-0.5">
             {sortedTeams.map((team) => {
@@ -140,7 +142,7 @@ export function AccountSwitcher({
               className={cn(ROW, "mt-0.5 text-muted-foreground")}
             >
               <PlusIcon />
-              <span>Create new team</span>
+              <span>{t("Create new team")}</span>
             </Link>
           ) : null}
           <Separator className="my-1.5" />
@@ -156,12 +158,12 @@ export function AccountSwitcher({
             >
               <SunIcon className="hidden dark:inline" />
               <MoonIcon className="inline dark:hidden" />
-              <span className="hidden dark:inline">Light theme</span>
-              <span className="inline dark:hidden">Dark theme</span>
+              <span className="hidden dark:inline">{t("Light theme")}</span>
+              <span className="inline dark:hidden">{t("Dark theme")}</span>
             </button>
             <a href={signOutHref} className={ROW}>
               <LogOutIcon />
-              <span>Sign out</span>
+              <span>{t("Sign out")}</span>
             </a>
           </div>
         </PopoverOrSheet>

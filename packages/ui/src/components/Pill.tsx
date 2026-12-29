@@ -47,6 +47,7 @@ import { ToggleGroup, ToggleGroupItem } from "./ToggleGroup"
 import { useReorder } from "../hooks/useReorder"
 import { cn } from "../lib/utils"
 import { orderOptions } from "../lib/optionOrder"
+import { useT } from "@deployyy/ui/I18n"
 
 /** The icon of each kind of value of a pill. */
 export const PILL_ICONS = {
@@ -77,7 +78,7 @@ export function Pill({
   names,
   move,
   inputRef,
-  removeLabel = "Remove",
+  removeLabel: ownRemoveLabel,
   className,
   onBlur,
   icon,
@@ -113,6 +114,8 @@ export function Pill({
   inputRef?: Ref<HTMLInputElement | HTMLTextAreaElement>
   removeLabel?: string
 }) {
+  const t = useT()
+  const removeLabel = ownRemoveLabel ?? t("Remove")
   const Icon = icon ?? (move ? PILL_ICONS[kind] : undefined)
   const pill = useRef<HTMLSpanElement>(null)
   const control = {
@@ -252,6 +255,7 @@ export function PillTextarea({
   mono?: boolean
   textareaRef?: Ref<HTMLInputElement | HTMLTextAreaElement>
 }) {
+  const t = useT()
   const [editing, setEditing] = useState(false)
   if (value === "" && !editing && !textarea.readOnly)
     return (
@@ -265,7 +269,7 @@ export function PillTextarea({
         onClick={() => setEditing(true)}
       >
         <PlusIcon />
-        {textarea.placeholder || "Add"}
+        {textarea.placeholder || t("Add")}
       </button>
     )
   return (
@@ -401,6 +405,7 @@ export function PillList({
   /** The values of an empty list, such as a default. */
   placeholder?: readonly string[]
 }) {
+  const t = useT()
   const inputs = useRef<(HTMLInputElement | HTMLTextAreaElement | null)[]>([])
   const [adding, setAdding] = useState(false)
   const list = values.length || !adding ? values : placeholder
@@ -419,7 +424,7 @@ export function PillList({
         type="button"
         id={id}
         disabled={!editable}
-        aria-label={`Change ${item}s`}
+        aria-label={t("Change {item}s", { item })}
         className="flex w-fit max-w-full min-w-0 flex-wrap gap-1.5 rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => {
           setAdding(true)
@@ -444,13 +449,13 @@ export function PillList({
       <button
         type="button"
         id={id}
-        aria-label={`Add ${item}`}
+        aria-label={t("Add {item}", { item })}
         aria-invalid={invalid || undefined}
         className={EMPTY_PILL}
         onClick={() => setAdding(true)}
       >
         <PlusIcon />
-        Add
+        {t("Add")}
       </button>
     ) : null
   if (!list.length)
@@ -465,7 +470,7 @@ export function PillList({
         inputRef={firstRef}
         autoFocus
         aria-invalid={invalid || undefined}
-        aria-label={`Add ${item}`}
+        aria-label={t("Add {item}", { item })}
         onBlur={() => {
           setAdding(false)
           onBlur?.()
@@ -523,12 +528,12 @@ export function PillList({
                 focus(Math.max(index - 1, 0))
               }
             }}
-            removeLabel={`Remove ${item} ${index + 1}`}
+            removeLabel={t("Remove {item} {number}", { item, number: index + 1 })}
             onRemove={() => onValues(list.filter((_, at) => at !== index))}
             move={
               editable && list.length > 1
                 ? {
-                    label: `Move ${item} ${index + 1}`,
+                    label: t("Move {item} {number}", { item, number: index + 1 }),
                     onDragStart: () => reorder.start(index),
                     onKey: (event) => {
                       const step =
@@ -550,7 +555,7 @@ export function PillList({
       ))}
       {editable ? (
         <PillAdd
-          label={`Add ${item}`}
+          label={t("Add {item}", { item })}
           disabled={full}
           onClick={() => insert(list.length)}
         />
@@ -614,6 +619,7 @@ export function PillValue({
   /** The value is the default: it shows as an empty value until a click opens the pill. */
   atDefault?: boolean
 } & Pick<ComponentProps<typeof Pill>, "prefix" | "suffix">) {
+  const t = useT()
   const [editing, setEditing] = useState(false)
   if ((value === "" || atDefault) && !editing && !input.readOnly)
     return (
@@ -637,7 +643,7 @@ export function PillValue({
         <span className="flex min-w-0 items-start gap-1">
           <PlusIcon className="mt-0.5 shrink-0" />
           <span className="min-w-0 wrap-anywhere">
-            {input.placeholder || "Add"}
+            {input.placeholder || t("Add")}
           </span>
         </span>
       </button>
@@ -682,6 +688,7 @@ export function PillBoolean({
   /** The tooltip of each segment, such as the reason the field is disabled. */
   title?: string
 }) {
+  const t = useT()
   return (
     <ToggleGroup
       id={id}
@@ -693,10 +700,10 @@ export function PillBoolean({
       disabled={disabled}
     >
       <ToggleGroupItem value="off" title={title} onBlur={onBlur}>
-        Off
+        {t("Off")}
       </ToggleGroupItem>
       <ToggleGroupItem value="on" title={title} onBlur={onBlur}>
-        On
+        {t("On")}
       </ToggleGroupItem>
     </ToggleGroup>
   )
@@ -746,6 +753,7 @@ export function PillSelect({
   /** Reads the options of the search text from the server. */
   onSearch?: (search: string) => void
 }) {
+  const t = useT()
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
   const search = useRef<HTMLInputElement>(null)
@@ -800,7 +808,7 @@ export function PillSelect({
         ) : (
           <span className="inline-flex items-center gap-1">
             <PlusIcon />
-            Add
+            {t("Add")}
           </span>
         )}
       </ComboboxTrigger>
@@ -813,11 +821,11 @@ export function PillSelect({
       >
         <ComboboxSearch
           ref={search}
-          placeholder="Search"
+          placeholder={t("Search")}
           autoFocus
           items={create || onSearch ? Infinity : options.length}
         />
-        <ComboboxEmpty className="py-3">No match</ComboboxEmpty>
+        <ComboboxEmpty className="py-3">{t("No match")}</ComboboxEmpty>
         <ComboboxList className="p-1">
           {(option: PillOption) => (
             <ComboboxItem key={option.value} value={option} className="pl-8">
@@ -845,7 +853,7 @@ export function PillSelect({
               setOpen(false)
             }}
           >
-            {query.trim() ? `Add “${query.trim()}”` : `Add ${item}`}
+            {query.trim() ? t("Add “{text}”", { text: query.trim() }) : t("Add {item}", { item })}
           </ComboboxAddRow>
         ) : null}
       </ComboboxContent>

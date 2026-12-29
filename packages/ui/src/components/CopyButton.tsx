@@ -5,6 +5,7 @@ import { useState } from "react"
 import { toast } from "../lib/toast.ts"
 import { Button } from "./Button.tsx"
 import { Tooltip, TooltipContent, TooltipTrigger } from "./Tooltip.tsx"
+import { useT } from "@deployyy/ui/I18n"
 
 /** An icon button that copies `text`, named "Copy <label>". */
 export function CopyButton({
@@ -14,6 +15,7 @@ export function CopyButton({
   text: string | (() => Promise<string>)
   label: string
 }) {
+  const t = useT()
   const [copied, setCopied] = useState(false)
   return (
     <Tooltip>
@@ -23,7 +25,7 @@ export function CopyButton({
             type="button"
             size="icon-sm"
             variant="ghost"
-            aria-label={`Copy ${label}`}
+            aria-label={t("Copy {label}", { label })}
             onClick={() => {
               const source =
                 typeof text === "string" ? Promise.resolve(text) : text()
@@ -38,7 +40,7 @@ export function CopyButton({
                     source.then(
                       () =>
                         toast.error(
-                          "The browser refused clipboard access. Select the text"
+                          t("The browser refused clipboard access. Select the text")
                         ),
                       () => undefined
                     )
@@ -53,7 +55,7 @@ export function CopyButton({
           <CopyIcon className="size-4" />
         )}
       </TooltipTrigger>
-      <TooltipContent>{`Copy ${label}`}</TooltipContent>
+      <TooltipContent>{t("Copy {label}", { label })}</TooltipContent>
     </Tooltip>
   )
 }

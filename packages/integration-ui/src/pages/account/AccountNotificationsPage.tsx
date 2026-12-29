@@ -8,6 +8,7 @@ import { EmptyState } from "@deployyy/ui/EmptyState"
 import { SettingsCard } from "@deployyy/ui/SettingsCard"
 import { Switch } from "@deployyy/ui/Switch"
 import { toast } from "@deployyy/ui/lib/toast"
+import { useT } from "@deployyy/ui/I18n"
 
 import { AccountPage } from "../../shell/ConsolePage.tsx"
 import AccountNotificationsQueryNode, {
@@ -18,6 +19,7 @@ import AccountNotificationPreferenceUpdateMutationNode, {
 } from "../../__generated__/AccountNotificationPreferenceUpdateMutation.graphql.ts"
 
 export function AccountNotificationsPage() {
+  const t = useT()
   const { viewer } = useLazyLoadQuery<AccountNotificationsQuery>(
     AccountNotificationsQueryNode,
     {},
@@ -31,11 +33,11 @@ export function AccountNotificationsPage() {
 
   if (!viewer) {
     return (
-      <AccountPage width="small" title="Notifications">
+      <AccountPage width="small" title={t("Notifications")}>
         <Alert>
-          <AlertTitle>Sign in required</AlertTitle>
+          <AlertTitle>{t("Sign in required")}</AlertTitle>
           <AlertDescription>
-            Sign in to manage notification preferences.
+            {t("Sign in to manage notification preferences.")}
           </AlertDescription>
         </Alert>
       </AccountPage>
@@ -45,23 +47,23 @@ export function AccountNotificationsPage() {
   const prefs = viewer.notificationPreferences ?? []
 
   return (
-    <AccountPage width="small" title="Notifications">
+    <AccountPage width="small" title={t("Notifications")}>
       <SettingsCard
-        title="Notification channels"
-        description="Choose how you receive alerts across every team and Deployyy product."
+        title={t("Notification channels")}
+        description={t("Choose how you receive alerts across every team and Deployyy product.")}
       >
         {prefs.length === 0 ? (
           <EmptyState
             graphic={<BellIcon aria-hidden />}
-            heading="No notification preferences"
-            subheading="Default notification channels are active."
+            heading={t("No notification preferences")}
+            subheading={t("Default notification channels are active.")}
           />
         ) : (
           <div className="divide-y divide-border-secondary">
             <div className="grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-2 pb-2 text-xs font-medium text-muted-foreground">
-              <span>Event</span>
-              <span className="text-center">Inbox</span>
-              <span className="text-center">Email</span>
+              <span>{t("Event")}</span>
+              <span className="text-center">{t("Inbox")}</span>
+              <span className="text-center">{t("Email")}</span>
             </div>
             {prefs.map((pref) => (
               <div
@@ -73,7 +75,7 @@ export function AccountNotificationsPage() {
                   <Switch
                     checked={pref.inbox}
                     disabled={updating}
-                    aria-label={`${pref.label} inbox`}
+                    aria-label={t("{label} inbox", { label: pref.label })}
                     onCheckedChange={(inbox) =>
                       commitUpdate({
                         variables: {
@@ -88,7 +90,7 @@ export function AccountNotificationsPage() {
                   <Switch
                     checked={pref.email}
                     disabled={updating}
-                    aria-label={`${pref.label} email`}
+                    aria-label={t("{label} email", { label: pref.label })}
                     onCheckedChange={(email) =>
                       commitUpdate({
                         variables: {

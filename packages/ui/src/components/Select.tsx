@@ -3,6 +3,7 @@
 import * as React from "react"
 import type { ReactNode } from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
+import { useT } from "@deployyy/ui/I18n"
 
 import { cn } from "../lib/utils"
 import {
@@ -274,6 +275,7 @@ function SearchSelect<T extends Choice>({
   searching?: boolean
   listEnd?: ReactNode
 }) {
+  const t = useT()
   const options = groups.flatMap(({ items }) => items)
   const [selected, setSelected] = React.useState<T | null>(null)
   const current =
@@ -331,8 +333,8 @@ function SearchSelect<T extends Choice>({
         align="start"
       >
         <ComboboxSearch
-          aria-label="Search options"
-          placeholder="Search"
+          aria-label={t("Search options")}
+          placeholder={t("Search")}
           items={Infinity}
           autoFocus
         />
@@ -340,12 +342,12 @@ function SearchSelect<T extends Choice>({
           <div
             className="flex justify-center py-2"
             role="status"
-            aria-label="Loading"
+            aria-label={t("Loading")}
           >
             <Spinner className="size-4" />
           </div>
         ) : (
-          <ComboboxEmpty>No match</ComboboxEmpty>
+          <ComboboxEmpty>{t("No match")}</ComboboxEmpty>
         )}
         <ComboboxList aria-busy={searching}>
           {(group: { label?: string; items: T[] }) => (

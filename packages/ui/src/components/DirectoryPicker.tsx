@@ -18,6 +18,7 @@ import { SearchInput } from "./SearchInput"
 import { FormFieldLayout } from "../form/FormFieldLayout"
 import { FieldVariant } from "../form/fieldVariant"
 import { cn } from "../lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 /** Classic form trigger look for a directory selector: input surface with folder icon and chevrons. */
 export const FOLDER_BUTTON =
@@ -86,9 +87,12 @@ export function DirectoryTree({
   onSelect,
   chosenEnd,
   chosenBelow,
-  ariaLabel = "Folders",
-  emptyLabel = "No match",
+  ariaLabel: ownAriaLabel,
+  emptyLabel: ownEmptyLabel,
 }: DirectoryTreeProps) {
+  const t = useT()
+  const emptyLabel = ownEmptyLabel ?? t("No match")
+  const ariaLabel = ownAriaLabel ?? t("Folders")
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() =>
     initialExpanded(selected, nodes)
   )
@@ -242,10 +246,12 @@ export function DirectoryPicker({
   chosenBelow,
   disabled,
   invalid,
-  searchPlaceholder = "Search",
+  searchPlaceholder: ownSearchPlaceholder,
   popoverClassName,
   className,
 }: DirectoryPickerProps) {
+  const t = useT()
+  const searchPlaceholder = ownSearchPlaceholder ?? t("Search")
   const contextVariant = useContext(FieldVariant)
   const pill = (variant ?? contextVariant) === "pill"
   const [search, setSearch] = useState("")
@@ -277,7 +283,7 @@ export function DirectoryPicker({
         <SearchInput
           value={search}
           onValueChange={setSearch}
-          aria-label="Search folders"
+          aria-label={t("Search folders")}
           placeholder={searchPlaceholder}
           autoFocus
         />
@@ -317,7 +323,7 @@ export type DirectoryPickerFieldProps<TValues extends FieldValues> = {
 export function DirectoryPickerField<TValues extends FieldValues>({
   control,
   name,
-  label = "Root directory",
+  label: ownLabel,
   description,
   nodes,
   variant,
@@ -327,6 +333,8 @@ export function DirectoryPickerField<TValues extends FieldValues>({
   disabled,
   rules,
 }: DirectoryPickerFieldProps<TValues>) {
+  const t = useT()
+  const label = ownLabel ?? t("Root directory")
   const id = useId()
   const {
     field: { value, onChange, onBlur },

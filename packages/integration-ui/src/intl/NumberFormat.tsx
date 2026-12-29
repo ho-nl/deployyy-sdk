@@ -1,3 +1,7 @@
+"use client"
+
+import { useLocale } from "@deployyy/ui/I18n"
+
 import { displayNames, numberFormat } from "./intl.ts"
 
 export type NumberFormatProps = Omit<Intl.NumberFormatOptions, "style"> & {
@@ -15,9 +19,10 @@ export function NumberFormat({
   className,
   ...options
 }: NumberFormatProps) {
+  const pageLocale = useLocale()
   return (
     <span data-slot="number" className={className}>
-      {numberFormat({ ...options, style: numberStyle }, locale)
+      {numberFormat({ ...options, style: numberStyle }, locale ?? pageLocale)
         .formatToParts(value)
         .map((part, index) => (
           <span key={index} data-part={part.type}>
@@ -50,7 +55,7 @@ export function UnitFormat(
 export function CurrencySymbol({
   currency,
   variant = "symbol",
-  locale,
+  locale: ownLocale,
   className,
 }: {
   currency: Currency
@@ -58,6 +63,8 @@ export function CurrencySymbol({
   locale?: Intl.LocalesArgument
   className?: string
 }) {
+  const pageLocale = useLocale()
+  const locale = ownLocale ?? pageLocale
   const symbol = numberFormat({ style: "currency", currency }, locale)
     .formatToParts(1)
     .find((part) => part.type === "currency")?.value

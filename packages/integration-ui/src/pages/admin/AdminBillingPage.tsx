@@ -1,6 +1,8 @@
 "use client"
 
-import Link from "next/link"
+import { numberFormat } from "../../intl/intl.ts"
+import { useLocale, useT } from "@deployyy/ui/I18n"
+import Link from "@deployyy/ui/Link"
 import {
   CreditCardIcon,
   MoreHorizontalIcon,
@@ -44,13 +46,11 @@ interface BillingTableRow {
   overdueCount: number
   dueCents: number
   lastInvoiceDate: string | null
-  stateLabel: "Active" | "Payment failed" | "Removed"
+  stateLabel: string
   stateVariant: "secondary" | "destructive"
 }
 
-const VIEWS = [
-  { id: "failed", name: "Payment failed", query: "status=Payment+failed" },
-]
+
 
 function teamDisplayName(team: NonNullable<CustomerRow["team"]>): string {
   const base = team.displayName || team.slug
@@ -60,20 +60,23 @@ function teamDisplayName(team: NonNullable<CustomerRow["team"]>): string {
   return base
 }
 
-function money(cents: number | string, currency?: string | null): string {
+function money(
+  cents: number | string,
+  currency: string | null | undefined,
+  locale: string
+): string {
   const n = Number(cents || 0) / 100
   const cur = currency || "EUR"
   try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: cur,
-    }).format(n)
+    return numberFormat({ style: "currency", currency: cur }, locale).format(n)
   } catch {
     return `${n.toFixed(2)} ${cur}`
   }
 }
 
 export function AdminBillingPage() {
+  const t = useT()
+  const locale = useLocale()
   const { viewer } = useLazyLoadQuery<AdminBillingQuery>(
     AdminBillingQueryNode,
     { page: 1 },
@@ -112,11 +115,11 @@ export function AdminBillingPage() {
         const hasFailed = openInvoices.some(
           (inv) => inv.paymentStatus === "failed"
         )
-        const stateLabel: BillingTableRow["stateLabel"] = hasFailed
-          ? "Payment failed"
+        const stateLabel = hasFailed
+          ? t("Payment failed")
           : !customer.team
-            ? "Removed"
-            : "Active"
+            ? t("Removed")
+            : t("Active")
         const stateVariant: BillingTableRow["stateVariant"] = hasFailed
           ? "destructive"
           : "secondary"
@@ -169,11 +172,11 @@ export function AdminBillingPage() {
       },
       {
         id: "team",
-        header: "Team",
+        header: t("Team"),
         meta: {
           primary: true,
           filter: "text",
-          filterLabel: "Search and filter teams",
+          filterLabel: t("Search and filter teams"),
         },
         accessorFn: (row) =>
           `${row.teamName} ${row.customer.email ?? ""} ${row.customer.team?.slug ?? ""}`,
@@ -202,7 +205,7 @@ export function AdminBillingPage() {
       },
       {
         id: "location",
-        header: "Location",
+        header: t("Location"),
         cell: ({ row: { original } }) => (
           <span className="text-xs text-muted-foreground">
             {[original.customer.city, original.customer.country]
@@ -213,23 +216,23 @@ export function AdminBillingPage() {
       },
       {
         id: "due",
-        header: "Open amount",
+        header: t("Open amount"),
         accessorFn: (row) => row.dueCents,
         meta: { numeric: true },
         cell: ({ row: { original } }) =>
           original.openCount > 0 ? (
             <span className="font-mono text-xs">
-              {money(original.dueCents, original.customer.currency)}
+              {money(original.dueCents, original.customer.currency, locale)}
             </span>
           ) : (
             <span className="font-mono text-xs text-muted-foreground">
-              {money(0, original.customer.currency)}
+              {money(0, original.customer.currency, locale)}
             </span>
           ),
       },
       {
         id: "open",
-        header: "Open",
+        header: t("Open"),
         accessorFn: (row) => row.openCount,
         meta: { numeric: true },
         cell: ({ row: { original } }) =>
@@ -241,7 +244,7 @@ export function AdminBillingPage() {
       },
       {
         id: "overdue",
-        header: "Overdue",
+        header: t("Overdue"),
         accessorFn: (row) => row.overdueCount,
         meta: { numeric: true },
         cell: ({ row: { original } }) =>
@@ -253,7 +256,7 @@ export function AdminBillingPage() {
       },
       {
         id: "last",
-        header: "Last invoice",
+        header: t("Last invoice"),
         accessorFn: (row) => row.lastInvoiceDate ?? "",
         cell: ({ row: { original } }) =>
           original.lastInvoiceDate ? (
@@ -266,7 +269,7 @@ export function AdminBillingPage() {
       },
       {
         id: "status",
-        header: "Status",
+        header: t("Status"),
         accessorFn: (row) => row.stateLabel,
         filterFn: "inValues",
         meta: { filter: "multiSelect" },
@@ -291,7 +294,7 @@ export function AdminBillingPage() {
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      aria-label={`${original.teamName} actions`}
+                      aria-label={t("{teamName} actions", { teamName: original.teamName })}
                     />
                   }
                 >
@@ -304,7 +307,7 @@ export function AdminBillingPage() {
                     }
                   >
                     <CreditCardIcon />
-                    Billing settings
+                    {t("Billing settings")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     render={
@@ -315,7 +318,7 @@ export function AdminBillingPage() {
                     }
                   >
                     <ReceiptIcon />
-                    Invoices
+                    {t("Invoices")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -332,16 +335,16 @@ export function AdminBillingPage() {
       width="large"
       title={
         <span className="inline-flex items-center gap-2">
-          Platform billing
+          {t("Platform billing")}
           <SuperAdminBadge />
         </span>
       }
     >
       {!customers ? (
         <Alert variant="warning">
-          <AlertTitle>Super admin access required</AlertTitle>
+          <AlertTitle>{t("Super admin access required")}</AlertTitle>
           <AlertDescription>
-            Platform billing overview requires the super admin role.
+            {t("Platform billing overview requires the super admin role.")}
           </AlertDescription>
         </Alert>
       ) : (
@@ -349,23 +352,29 @@ export function AdminBillingPage() {
           <UrlFilters>
             <DataTable
               id="admin-billing-customers"
-              views={VIEWS}
+              views={[
+                {
+                  id: "failed",
+                  name: t("Payment failed"),
+                  query: `${new URLSearchParams({ status: t("Payment failed") })}`,
+                },
+              ]}
               columns={columns}
               data={rows}
               getRowId={(r) => r.customer.externalId}
               rowClassName="relative cursor-pointer"
-              emptyLabel="No billing customers"
+              emptyLabel={t("No billing customers")}
               testId="admin-billing-table"
             />
           </UrlFilters>
 
           <SettingsCard
-            title="Lago plan catalog"
+            title={t("Lago plan catalog")}
             badge={<SuperAdminBadge />}
-            description="Plans registered in Lago across all Deployyy products."
+            description={t("Plans registered in Lago across all Deployyy products.")}
           >
             {plans.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No plans loaded.</p>
+              <p className="text-sm text-muted-foreground">{t("No plans loaded.")}</p>
             ) : (
               <div className="divide-y divide-border-secondary">
                 {plans.map((p) => (
@@ -390,7 +399,8 @@ export function AdminBillingPage() {
                       ) : null}
                     </div>
                     <span className="font-mono text-xs font-medium">
-                      {money(p.amountCents, p.amountCurrency)}/{p.interval}
+                      {money(p.amountCents, p.amountCurrency, locale)}/
+                      {t.message(p.interval ?? "")}
                     </span>
                   </div>
                 ))}

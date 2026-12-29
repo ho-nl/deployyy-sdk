@@ -2,6 +2,7 @@
 
 import {
   CheckIcon,
+  GlobeIcon,
   LogOutIcon,
   MoonIcon,
   PlusIcon,
@@ -9,8 +10,9 @@ import {
   SunIcon,
   UsersIcon,
 } from "lucide-react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
+import Link from "@deployyy/ui/Link"
+import { localized, useI18n, usePathname, useRouter, useT } from "@deployyy/ui/I18n"
+import { useSearchParams } from "next/navigation"
 import { useTheme } from "next-themes"
 import { useState, useTransition, type ReactNode } from "react"
 
@@ -96,6 +98,31 @@ function TeamAvatar({
   )
 }
 
+/** Renders only in the open menu: `useSearchParams` in the shell makes a static page fail to build. */
+function LanguageLinks() {
+  const { languages, prefix } = useI18n()
+  const pathname = usePathname()
+  const search = useSearchParams().toString()
+  return languages
+    .filter(({ code }) => `/${code}` !== prefix)
+    .map(({ code, name }) => (
+      // A full load: the layout of each language has its own `<html lang>`.
+      <a
+        key={code}
+        href={`${localized(`/${code}`, pathname)}${search && `?${search}`}`}
+        hrefLang={code}
+        lang={code}
+        data-testid="language"
+        className={ROW}
+      >
+        <span className={ICON_SLOT}>
+          <GlobeIcon />
+        </span>
+        {name}
+      </a>
+    ))
+}
+
 /**
  * Exact Console bottom-left team and account switcher beside an optional
  * trailing control such as `NotificationBell`.
@@ -123,6 +150,7 @@ export function NavUserMenu({
   signOut?: { href?: string; onClick?: () => void }
   trailing?: ReactNode
 }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const { folded, isMobile, setOpenMobile } = useSidebar()
   const { resolvedTheme, setTheme } = useTheme()
@@ -194,7 +222,7 @@ export function NavUserMenu({
           }
         >
           <div className="flex flex-col" data-testid="sidebar-user-menu">
-            <div className={HEADING}>Teams</div>
+            <div className={HEADING}>{t("Teams")}</div>
             <ScrollArea
               className="max-h-72"
               contentClassName="flex w-full flex-col gap-0.5"
@@ -229,7 +257,7 @@ export function NavUserMenu({
               ? renderAction(
                   createTeam,
                   <PlusIcon />,
-                  "Create new team",
+                  t("Create new team"),
                   "mt-0.5"
                 )
               : null}
@@ -237,7 +265,7 @@ export function NavUserMenu({
               ? renderAction(
                   allTeams,
                   <UsersIcon />,
-                  "All teams",
+                  t("All teams"),
                   "mt-0.5",
                   "all-teams"
                 )
@@ -249,7 +277,7 @@ export function NavUserMenu({
               ? renderAction(
                   account,
                   <SettingsIcon />,
-                  "Account",
+                  t("Account"),
                   undefined,
                   "manage-account"
                 )
@@ -257,7 +285,7 @@ export function NavUserMenu({
             {/* The label switches with the `.dark` class: `resolvedTheme` is undefined until hydration. */}
             <button
               type="button"
-              aria-label="Toggle theme"
+              aria-label={t("Toggle theme")}
               data-testid="theme-toggle"
               className={ROW}
               onClick={() =>
@@ -268,15 +296,16 @@ export function NavUserMenu({
                 <MoonIcon className="dark:hidden" />
                 <SunIcon className="hidden dark:block" />
               </span>
-              <span className="dark:hidden">Dark theme</span>
-              <span className="hidden dark:inline">Light theme</span>
+              <span className="dark:hidden">{t("Dark theme")}</span>
+              <span className="hidden dark:inline">{t("Light theme")}</span>
             </button>
+            <LanguageLinks />
             {signOut?.href ? (
               <a href={signOut.href} rel="nofollow" className={ROW}>
                 <span className={ICON_SLOT}>
                   <LogOutIcon />
                 </span>
-                Sign out
+                {t("Sign out")}
               </a>
             ) : signOut?.onClick ? (
               <button
@@ -290,7 +319,7 @@ export function NavUserMenu({
                 <span className={ICON_SLOT}>
                   <LogOutIcon />
                 </span>
-                Sign out
+                {t("Sign out")}
               </button>
             ) : null}
           </div>

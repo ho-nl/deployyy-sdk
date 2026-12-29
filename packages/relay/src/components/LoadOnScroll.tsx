@@ -6,6 +6,7 @@ import type { OperationType } from "relay-runtime"
 import { toast } from "@deployyy/ui/lib/toast"
 
 import { Loader } from "@deployyy/ui/Loader"
+import { useT } from "@deployyy/ui/I18n"
 
 export type Pagination = Pick<
   ReturnType<typeof usePaginationFragment<OperationType, never>>,
@@ -26,6 +27,7 @@ export function LoadOnScroll({
   pageSize: number
   root?: RefObject<HTMLElement | null>
 }) {
+  const t = useT()
   const end = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -38,7 +40,7 @@ export function LoadOnScroll({
           onComplete: (error) => {
             if (!error) return
             setFailed(true)
-            toast.error(error.message)
+            toast.error(t.message(error.message))
           },
         })
       },
@@ -54,7 +56,7 @@ export function LoadOnScroll({
       data-slot="load-on-scroll"
       className="flex h-8 items-center justify-center empty:h-0"
     >
-      {isLoadingNext ? <Loader size="inline" label="Loading" /> : null}
+      {isLoadingNext ? <Loader size="inline" label={t("Loading")} /> : null}
     </div>
   )
 }

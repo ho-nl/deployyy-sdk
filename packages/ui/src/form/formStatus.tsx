@@ -12,6 +12,7 @@ import { useFormState, type Control, type FieldValues } from "react-hook-form"
 
 import { Button } from "../components/Button"
 import { toast } from "../lib/toast"
+import { useT } from "@deployyy/ui/I18n"
 
 /** A submit button that loads while the form submits. */
 export function SubmitButton<T extends FieldValues>({
@@ -42,12 +43,13 @@ export function FormErrorSnackbar<T extends FieldValues>({
   control: Control<T>
   action?: ReactNode
 }) {
+  const t = useT()
   const id = `form-error:${useId()}`
   const { errors, submitCount } = useFormState({ control })
   const message = errors.root?.message
   const lastSubmit = useRef(0)
   const show = useEffectEvent((text: string) => {
-    toast.error(text, { id, action })
+    toast.error(text.split("\n").map(t.message).join("\n"), { id, action })
   })
 
   useEffect(() => {

@@ -6,6 +6,7 @@ import { useRef, type ComponentProps } from "react"
 import { Button } from "./Button"
 import { Input } from "./Input"
 import { cn } from "../lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 /** A search field with the clear button of the Polaris TextField, the same icon as the clear button of the filter bar of `DataTable`. */
 export function SearchInput({
@@ -17,6 +18,7 @@ export function SearchInput({
   value: string
   onValueChange: (value: string) => void
 }) {
+  const t = useT()
   const field = useRef<HTMLInputElement>(null)
   return (
     <div className={cn("relative w-full min-w-0", className)}>
@@ -33,7 +35,7 @@ export function SearchInput({
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label="Clear search"
+          aria-label={t("Clear search")}
           onClick={() => {
             onValueChange("")
             field.current?.focus()

@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@deployyy/ui/Link"
 import {
   BoxesIcon,
   LayoutGridIcon,
@@ -13,6 +13,7 @@ import { BrandMark } from "@deployyy/ui/BrandMark"
 import { Popover, PopoverContent, PopoverTrigger } from "@deployyy/ui/Popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@deployyy/ui/Tooltip"
 import { cn } from "@deployyy/ui/lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 import type { SwitcherProduct } from "./ProductSwitcher.tsx"
 
@@ -71,6 +72,7 @@ export function AppSwitcher({
   products: readonly SwitcherProduct[]
   activeTeamSlug?: string
 }) {
+  const t = useT()
   const list: readonly SwitcherProduct[] =
     products.length > 0
       ? products.map((p) =>
@@ -86,7 +88,7 @@ export function AppSwitcher({
         <TooltipTrigger
           render={
             <PopoverTrigger
-              aria-label="Apps"
+              aria-label={t("Apps")}
               data-testid="topbar-app-switcher"
               className="inline-flex size-8 shrink-0 items-center justify-center rounded-popover text-sidebar-foreground transition-colors outline-none hover:bg-white/10 hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-popup-open:bg-white/14 data-popup-open:text-sidebar-accent-foreground"
             />
@@ -95,7 +97,7 @@ export function AppSwitcher({
           <LayoutGridIcon className="size-4" aria-hidden />
         </TooltipTrigger>
         <TooltipContent side="bottom" align="end">
-          Apps
+          {t("Apps")}
         </TooltipContent>
       </Tooltip>
       <PopoverContent
@@ -108,7 +110,7 @@ export function AppSwitcher({
         data-testid="topbar-app-switcher-menu"
       >
         <div className="px-1.5 pt-0.5 text-xs font-medium text-muted-foreground">
-          Apps
+          {t("Apps")}
         </div>
         <div
           className={cn(
@@ -133,7 +135,7 @@ export function AppSwitcher({
                   })}
                   {active ? (
                     <span
-                      aria-label="Current app"
+                      aria-label={t("Current app")}
                       className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-primary ring-2 ring-popover"
                     />
                   ) : null}

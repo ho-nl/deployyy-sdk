@@ -1,8 +1,11 @@
+"use client"
+
 import { cva, type VariantProps } from "class-variance-authority"
 import { XIcon } from "lucide-react"
 import * as React from "react"
 
 import { cn } from "../lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 /**
  * A Polaris `admin-next` banner (`s-banner`): inline on a single row when short, or stacked with
@@ -109,11 +112,12 @@ function AlertAction({
 
 /** Floating corner dismiss button matching Polaris `admin-next`, revealed on hover or keyboard focus. */
 function AlertDismiss({ className, ...props }: React.ComponentProps<"button">) {
+  const t = useT()
   return (
     <button
       type="button"
       data-slot="alert-dismiss"
-      aria-label="Dismiss"
+      aria-label={t("Dismiss")}
       className={cn(
         "absolute -top-1.5 -right-1 z-10 inline-flex size-6 items-center justify-center rounded-full bg-(--alert-action-bg) text-(--alert-action-text) opacity-0 ring-2 ring-background transition-opacity duration-150 outline-none group-focus-within/alert:opacity-100 group-hover/alert:opacity-100 hover:brightness-95 focus-visible:opacity-100 focus-visible:ring-ring motion-reduce:transition-none dark:hover:brightness-115 [@media(pointer:coarse)]:opacity-100",
         className

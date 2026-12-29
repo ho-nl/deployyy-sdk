@@ -19,10 +19,11 @@ import {
   DialogTitle,
 } from "./Dialog.tsx"
 import { Spinner } from "./Spinner.tsx"
+import { useT } from "@deployyy/ui/I18n"
 
 /** The Actions card of a settings page: one row per action that opens its dialog or next step. */
 export function ActionList({
-  title = "Actions",
+  title: ownTitle,
   flat = false,
   className,
   children,
@@ -31,6 +32,8 @@ export function ActionList({
   title?: ReactNode
   flat?: boolean
 }) {
+  const t = useT()
+  const title = ownTitle ?? t("Actions")
   if (flat)
     return (
       <section

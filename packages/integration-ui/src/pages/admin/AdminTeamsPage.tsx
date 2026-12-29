@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@deployyy/ui/Link"
 import {
   Building2Icon,
   PauseCircleIcon,
@@ -17,6 +17,7 @@ import { DataTable, type DataTableColumn } from "@deployyy/ui/DataTable"
 import { SuperAdminBadge } from "@deployyy/ui/SuperAdminBadge"
 import { UrlFilters } from "@deployyy/ui/UrlFilters"
 import { toast } from "@deployyy/ui/lib/toast"
+import { useT } from "@deployyy/ui/I18n"
 
 import { usePlatformApp } from "../../context/PlatformAppContext.tsx"
 import { DateFormat } from "../../intl/DateTimeFormat.tsx"
@@ -35,10 +36,7 @@ type TeamRow = NonNullable<
   NonNullable<AdminTeamsQuery["response"]["viewer"]>["allTeams"]
 >["nodes"][number]
 
-const TEAM_VIEWS = [
-  { id: "shared", name: "Without personal teams", query: "personal=No" },
-  { id: "personal", name: "Personal teams", query: "personal=Yes" },
-]
+
 
 function teamLabel(team: TeamRow): string {
   const base = team.displayName || team.slug
@@ -53,6 +51,7 @@ export function AdminTeamsPage({
 }: {
   extraColumns?: DataTableColumn<TeamRow>[]
 }) {
+  const t = useT()
   const { homeHref } = usePlatformApp()
   const [fetchKey, setFetchKey] = useState(0)
   const { viewer } = useLazyLoadQuery<AdminTeamsQuery>(
@@ -74,11 +73,11 @@ export function AdminTeamsPage({
     () => [
       {
         id: "team",
-        header: "Team",
+        header: t("Team"),
         meta: {
           primary: true,
           filter: "text",
-          filterLabel: "Search and filter teams",
+          filterLabel: t("Search and filter teams"),
         },
         accessorFn: (row) => `${teamLabel(row)} ${row.slug}`,
         cell: ({ row: { original } }) => {
@@ -116,14 +115,14 @@ export function AdminTeamsPage({
       },
       {
         id: "personal",
-        header: "Personal",
-        accessorFn: (row) => (row.personal ? "Yes" : "No"),
+        header: t("Personal"),
+        accessorFn: (row) => (row.personal ? t("Yes") : t("No")),
         filterFn: "inValues",
         meta: { filter: "multiSelect" },
       },
       {
         id: "members",
-        header: "Members",
+        header: t("Members"),
         accessorFn: (row) => row.memberCount ?? row.status?.members ?? 0,
         cell: ({ row: { original } }) => (
           <span className="font-mono text-xs">
@@ -133,17 +132,19 @@ export function AdminTeamsPage({
       },
       {
         id: "state",
-        header: "State",
+        header: t("State"),
         cell: ({ row: { original } }) => (
           <div className="flex flex-wrap items-center gap-1.5">
             {original.suspension ? (
               <Badge variant="destructive">
-                Suspended ({original.suspension.reason.toLowerCase()})
+                {t("Suspended ({reason})", {
+                  reason: original.suspension.reason.toLowerCase(),
+                })}
               </Badge>
             ) : original.deletion.requestedAt ? (
-              <Badge variant="warning">Deleting</Badge>
+              <Badge variant="warning">{t("Deleting")}</Badge>
             ) : (
-              <Badge variant="secondary">Active</Badge>
+              <Badge variant="secondary">{t("Active")}</Badge>
             )}
             {original.requireMfa ? (
               <Badge variant="outline">
@@ -156,7 +157,7 @@ export function AdminTeamsPage({
       },
       {
         id: "registered",
-        header: "Created",
+        header: t("Created"),
         cell: ({ row: { original } }) =>
           original.status?.registeredAt ? (
             <span className="text-xs text-muted-foreground">
@@ -184,10 +185,12 @@ export function AdminTeamsPage({
                     variables: { input: { teamId: original.id } },
                     onCompleted(_r, errors) {
                       if (errors?.length) {
-                        toast.error(errors[0]?.message ?? "Could not resume")
+                        toast.error(errors[0]?.message ?? t("Could not resume"))
                         return
                       }
-                      toast.success(`Resumed ${original.displayName || original.slug}`)
+                      toast.success(t("Resumed {name}", {
+                          name: original.displayName || original.slug,
+                        }))
                       setFetchKey((k) => k + 1)
                     },
                     onError: (e) => { toast.error(e.message) },
@@ -195,7 +198,7 @@ export function AdminTeamsPage({
                 }
               >
                 <PlayCircleIcon data-icon="inline-start" />
-                Resume
+                {t("Resume")}
               </Button>
             ) : !original.suspension && original.actions.suspend.allowed ? (
               <Button
@@ -209,10 +212,12 @@ export function AdminTeamsPage({
                     },
                     onCompleted(_r, errors) {
                       if (errors?.length) {
-                        toast.error(errors[0]?.message ?? "Could not suspend")
+                        toast.error(errors[0]?.message ?? t("Could not suspend"))
                         return
                       }
-                      toast.success(`Suspended ${original.displayName || original.slug}`)
+                      toast.success(t("Suspended {name}", {
+                          name: original.displayName || original.slug,
+                        }))
                       setFetchKey((k) => k + 1)
                     },
                     onError: (e) => { toast.error(e.message) },
@@ -220,7 +225,7 @@ export function AdminTeamsPage({
                 }
               >
                 <PauseCircleIcon data-icon="inline-start" />
-                Suspend
+                {t("Suspend")}
               </Button>
             ) : null}
           </div>
@@ -235,29 +240,39 @@ export function AdminTeamsPage({
       width="large"
       title={
         <span className="inline-flex items-center gap-2">
-          Platform teams
+          {t("Platform teams")}
           <SuperAdminBadge />
         </span>
       }
     >
       {!teams ? (
         <Alert variant="warning">
-          <AlertTitle>Super admin access required</AlertTitle>
+          <AlertTitle>{t("Super admin access required")}</AlertTitle>
           <AlertDescription>
-            This view lists every team across the Deployyy platform and requires
-            the super admin role.
+            {t("This view lists every team across the Deployyy platform and requires the super admin role.")}
           </AlertDescription>
         </Alert>
       ) : (
         <UrlFilters>
           <DataTable
             id="admin-teams"
-            views={TEAM_VIEWS}
+            views={[
+              {
+                id: "shared",
+                name: t("Without personal teams"),
+                query: `personal=${t("No")}`,
+              },
+              {
+                id: "personal",
+                name: t("Personal teams"),
+                query: `personal=${t("Yes")}`,
+              },
+            ]}
             columns={columns}
             data={teams}
             getRowId={(row) => row.id}
             rowClassName="relative cursor-pointer"
-            emptyLabel="No teams"
+            emptyLabel={t("No teams")}
             testId="admin-teams-table"
           />
         </UrlFilters>

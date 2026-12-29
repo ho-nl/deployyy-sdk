@@ -1,10 +1,11 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@deployyy/ui/Link"
 import type { ReactNode } from "react"
 
 import { BrandMark } from "@deployyy/ui/BrandMark"
 import { SidebarTrigger } from "@deployyy/ui/Sidebar"
+import { useT } from "@deployyy/ui/I18n"
 
 export interface SwitcherProduct {
   slug: string
@@ -32,6 +33,7 @@ export function ProductSwitcher({
   products?: readonly SwitcherProduct[]
   activeTeamSlug?: string
 }) {
+  const t = useT()
   return (
     <div
       data-testid="topbar-brand-cell"
@@ -49,7 +51,7 @@ export function ProductSwitcher({
           </Link>
           <SidebarTrigger
             direction="expand"
-            tooltip="Expand navigation"
+            tooltip={t("Expand navigation")}
             shortcut={["⌘", "B"]}
             data-testid="sidebar-rail-trigger"
             className="pointer-events-none absolute inset-0 m-auto hidden scale-75 opacity-0 blur-[2px] md:inline-flex sidebar-folded:pointer-events-auto sidebar-folded:group-hover/brand:scale-100 sidebar-folded:group-hover/brand:opacity-100 sidebar-folded:group-hover/brand:blur-none sidebar-folded:focus-visible:scale-100 sidebar-folded:focus-visible:opacity-100 sidebar-folded:focus-visible:blur-none sidebar-secondary:hidden!"
@@ -66,7 +68,7 @@ export function ProductSwitcher({
       </div>
       <SidebarTrigger
         direction="collapse"
-        tooltip="Collapse navigation"
+        tooltip={t("Collapse navigation")}
         shortcut={["⌘", "B"]}
         data-testid="brand-sidebar-trigger"
         className="hidden shrink-0 md:inline-flex sidebar-folded:pointer-events-none sidebar-folded:invisible sidebar-folded:scale-75 sidebar-folded:opacity-0 sidebar-folded:blur-[2px]"

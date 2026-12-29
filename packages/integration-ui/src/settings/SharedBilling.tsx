@@ -10,6 +10,8 @@ import {
   CardTitle,
 } from "@deployyy/ui/Card"
 import { ExternalLink } from "@deployyy/ui/ExternalLink"
+import { useLocale, useT } from "@deployyy/ui/I18n"
+import { numberFormat } from "../intl/intl.ts"
 
 export interface SharedProductSubscription {
   productSlug: string
@@ -32,11 +34,8 @@ export interface SharedInvoiceRow {
   pdfUrl?: string | null
 }
 
-function formatMoney(cents: number, currency: string) {
-  return new Intl.NumberFormat("en-GB", {
-    style: "currency",
-    currency: currency || "EUR",
-  }).format(cents / 100)
+function formatMoney(cents: number, currency: string, locale: string) {
+  return numberFormat({ style: "currency", currency: currency || "EUR" }, locale).format(cents / 100)
 }
 
 /**
@@ -54,17 +53,21 @@ export function SharedTeamBilling({
   consoleBillingUrl?: string
   onUpgrade?: (productSlug: string) => void
 }) {
+  const t = useT()
+  const locale = useLocale()
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-semibold">Billing</h1>
+          <h1 className="text-lg font-semibold">{t("Billing")}</h1>
           <p className="text-sm text-muted-foreground">
-            Consolidated subscriptions and payment methods for {teamName}
+            {t("Consolidated subscriptions and payment methods for {team}", {
+              team: teamName,
+            })}
           </p>
         </div>
         <ExternalLink href={consoleBillingUrl} className="text-sm font-medium">
-          Manage payment methods
+          {t("Manage payment methods")}
         </ExternalLink>
       </div>
 
@@ -80,19 +83,28 @@ export function SharedTeamBilling({
                   </CardTitle>
                   <CardDescription>
                     {sub.monthlyCents === 0
-                      ? "Free plan"
-                      : `${formatMoney(sub.monthlyCents, sub.currency)} / month`}
+                      ? t("Free plan")
+                      : t("{amount} / month", {
+                          amount: formatMoney(
+                            sub.monthlyCents,
+                            sub.currency,
+                            locale
+                          ),
+                        })}
                   </CardDescription>
                 </div>
                 {onUpgrade ? (
                   <Button size="sm" onClick={() => onUpgrade(sub.productSlug)}>
-                    Change plan
+                    {t("Change plan")}
                   </Button>
                 ) : null}
               </div>
             </CardHeader>
             <CardContent className="text-xs text-muted-foreground">
-              Status: {sub.status} · Billed on the monthly {teamName} invoice
+              {t("Status: {status} · Billed on the monthly {team} invoice", {
+                status: t.message(sub.status),
+                team: teamName,
+              })}
             </CardContent>
           </Card>
         ))}
@@ -111,18 +123,20 @@ export function SharedTeamInvoices({
   teamName: string
   invoices: readonly SharedInvoiceRow[]
 }) {
+  const t = useT()
+  const locale = useLocale()
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-lg font-semibold">Invoices</h1>
+        <h1 className="text-lg font-semibold">{t("Invoices")}</h1>
         <p className="text-sm text-muted-foreground">
-          Consolidated monthly invoices for {teamName}
+          {t("Consolidated monthly invoices for {team}", { team: teamName })}
         </p>
       </div>
       <Card>
         <CardContent className="divide-y divide-border p-0">
           {invoices.length === 0 ? (
-            <div className="p-6 text-sm text-muted-foreground">No invoices yet</div>
+            <div className="p-6 text-sm text-muted-foreground">{t("No invoices yet")}</div>
           ) : (
             invoices.map((inv) => (
               <div key={inv.id} className="flex items-center justify-between px-4 py-3 text-sm">
@@ -133,7 +147,7 @@ export function SharedTeamInvoices({
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="font-medium tabular-nums">
-                    {formatMoney(inv.amountCents, inv.currency)}
+                    {formatMoney(inv.amountCents, inv.currency, locale)}
                   </span>
                   {inv.pdfUrl ? (
                     <ExternalLink href={inv.pdfUrl} className="text-xs">

@@ -1,12 +1,14 @@
 "use client"
 
 import { TZDate } from "@daypicker/react"
+import { useT } from "@deployyy/ui/I18n"
 import { dateTimeFormat } from "../lib/intl"
 import { format as formatDay } from "date-fns"
 import { CalendarIcon, ChevronDownIcon } from "lucide-react"
 import { useState } from "react"
 import { Button } from "./Button"
 import { DateTimeFields, PickerTimeZone } from "./DateTimeFields"
+import { useLocale } from "./I18n"
 import { PickerCalendar } from "./PickerCalendar"
 import {
   Popover,
@@ -17,7 +19,7 @@ import { rangeInputTime, rangeInstant, rangeUtcTime } from "../lib/range"
 import { useTimeZone } from "../lib/useTimeZone"
 import { cn } from "../lib/utils"
 
-const dateFormat = dateTimeFormat({ dateStyle: "medium", timeZone: "UTC" })
+
 
 export function DatePicker({
   value,
@@ -28,21 +30,22 @@ export function DatePicker({
   withTime?: boolean
   onChange: (value: string) => void
 }) {
+  const t = useT()
+  const locale = useLocale()
   const [draft, setDraft] = useState<string | null>(null)
   const [invalid, setInvalid] = useState(false)
   const [month, setMonth] = useState<Date>()
   const mode = withTime ? "time" : "date"
   const timeZone = useTimeZone()
-  const title = withTime ? "Date and time" : "Date"
+  const title = withTime ? t("Date and time") : t("Date")
   const stamp = rangeInstant(value, mode)
   const text = Number.isFinite(stamp)
-    ? withTime
-      ? dateTimeFormat({
-          dateStyle: "medium",
-          timeStyle: "short",
-          timeZone,
-        }).format(stamp)
-      : dateFormat.format(stamp)
+    ? dateTimeFormat(
+        withTime
+          ? { dateStyle: "medium", timeStyle: "short", timeZone }
+          : { dateStyle: "medium", timeZone: "UTC" },
+        locale
+      ).format(stamp)
     : title
   const day = draft === null ? NaN : rangeInstant(draft.slice(0, 10), "date")
   const original = withTime ? rangeInputTime(value) : value
@@ -136,7 +139,7 @@ export function DatePicker({
                   role="alert"
                   className="col-span-full text-xs text-destructive"
                 >
-                  {withTime ? "Enter a date and time" : "Enter a date"}
+                  {withTime ? t("Enter a date and time") : t("Enter a date")}
                 </span>
               ) : null}
               {withTime ? (
@@ -151,10 +154,10 @@ export function DatePicker({
                 className="col-start-2"
                 onClick={() => setDraft(null)}
               >
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button type="submit" disabled={!changed}>
-                Apply
+                {t("Apply")}
               </Button>
             </div>
           </form>

@@ -17,6 +17,7 @@ import {
 } from "../components/Card"
 import { animateHeight } from "../lib/animateHeight"
 import { cn } from "../lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 /**
  * A titled section of pill fields: open, a card with a row per field; closed, the fields as `InlinePills` below the
@@ -50,13 +51,14 @@ export function CollapsibleFields({
   className?: string
   children: ReactNode
 }) {
+  const t = useT()
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen)
   const open = collapsible && (controlledOpen ?? uncontrolledOpen)
   const setOpen = (next: boolean) => {
     setUncontrolledOpen(next)
     onOpenChange?.(next)
   }
-  const label = open ? "Collapse" : "Expand"
+  const label = open ? t("Collapse") : t("Expand")
   return (
     <section
       ref={(element) => (element ? animateHeight(element) : undefined)}

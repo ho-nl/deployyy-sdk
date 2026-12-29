@@ -2,6 +2,7 @@
 
 import { TZDate } from "@daypicker/react"
 import { dateTimeFormat } from "../lib/intl"
+import type { Translate } from "../lib/translate"
 import {
   addMonths,
   format as formatDay,
@@ -19,6 +20,7 @@ import { useMemo, useState } from "react"
 import { DESKTOP, useMediaQuery } from "../hooks/useMediaQuery"
 import { Button } from "./Button"
 import { PickerTimeField, PickerTimeZone } from "./DateTimeFields"
+import { useLocale, useT, type Message } from "./I18n"
 import { Input } from "./Input"
 import { PickerCalendar } from "./PickerCalendar"
 import {
@@ -52,17 +54,18 @@ import { cn } from "../lib/utils"
 
 export type { RangeValue } from "../lib/range"
 
-const DATE = dateTimeFormat({ dateStyle: "medium", timeZone: "UTC" })
+
 
 export function rangeLabel(
   { from, to }: RangeBounds,
   mode: RangeOptions["mode"],
+  { t, locale }: { t: Translate<Message>; locale: string },
   timeZone = "UTC"
 ) {
   const format =
     mode === "date"
-      ? DATE
-      : dateTimeFormat({ dateStyle: "medium", timeStyle: "short", timeZone })
+      ? dateTimeFormat({ dateStyle: "medium", timeZone: "UTC" }, locale)
+      : dateTimeFormat({ dateStyle: "medium", timeStyle: "short", timeZone }, locale)
   const start = rangeInstant(from, mode)
   const end = rangeInstant(to, mode)
   const hasStart = Number.isFinite(start)
@@ -76,7 +79,9 @@ export function rangeLabel(
   if (hasStart && hasEnd && end >= start)
     return `${format.formatRange(start, end).replace(/\s+/gu, " ")}${suffix}`
   if (hasStart !== hasEnd)
-    return `${hasStart ? "From" : "To"} ${format.format(hasStart ? start : end)}${suffix}`
+    return t(hasStart ? "From {date}" : "To {date}", {
+      date: `${format.format(hasStart ? start : end)}${suffix}`,
+    })
   return ""
 }
 
@@ -95,18 +100,21 @@ export function RangePicker({
   pending = false,
   onApply,
 }: RangePickerProps) {
+  const t = useT()
+  const locale = useLocale()
   const [openedAt, setOpenedAt] = useState<number | null>(null)
   const mode = custom.mode
   const browserZone = useTimeZone()
   const timeZone = rangeTimeZone(value.timezone) ?? browserZone
-  const title = mode === "time" ? "Time range" : "Date range"
+  const title = mode === "time" ? t("Time range") : t("Date range")
   const Icon = mode === "time" ? ClockIcon : CalendarIcon
-  const label =
+  const period =
     periods.find((group) => Object.hasOwn(group, value.period))?.[
       value.period
-    ] ??
-    (hasKey(TIME_PERIODS, value.period) ? TIME_PERIODS[value.period] : null) ??
-    (rangeLabel(value, mode, timeZone) || title)
+    ] ?? (hasKey(TIME_PERIODS, value.period) ? TIME_PERIODS[value.period] : null)
+  const label = period
+    ? t.message(period)
+    : rangeLabel(value, mode, { t, locale }, timeZone) || title
   return (
     <Popover
       open={openedAt !== null}
@@ -162,6 +170,7 @@ export function RangePickerPanel({
   onApply,
   onCancel,
 }: Omit<RangePickerProps, "pending"> & { now: number; onCancel: () => void }) {
+  const t = useT()
   const desktop = useMediaQuery(DESKTOP)
   const mode = custom.mode
   const hasTime = mode === "time"
@@ -200,7 +209,8 @@ export function RangePickerPanel({
   const optionsFor = useMemo(() => {
     const seenLabels = new Set<string>()
     return periods.map((group) =>
-      Object.entries(group).flatMap(([period, label]) => {
+      Object.entries(group).flatMap(([period, name]) => {
+        const label = t.message(name)
         if (seenLabels.has(label)) return []
         const bounds = rangeExpressionPreset(period, options)
         const window =
@@ -211,7 +221,7 @@ export function RangePickerPanel({
         return [{ period, label, bounds, window }]
       })
     )
-  }, [now, options, periods, timeZone])
+  }, [now, options, periods, t, timeZone])
   const canSearch = optionsFor.flat().length >= 8
   const matches = optionsFor
     .map((group) =>
@@ -310,8 +320,8 @@ export function RangePickerPanel({
                 aria-hidden
               />
               <Input
-                aria-label="Search ranges"
-                placeholder="Search ranges"
+                aria-label={t("Search ranges")}
+                placeholder={t("Search ranges")}
                 type="search"
                 className="pl-8"
                 value={search}
@@ -364,7 +374,7 @@ export function RangePickerPanel({
                   className="px-3 py-2 text-sm text-muted-foreground"
                   role="status"
                 >
-                  No matching ranges
+                  {t("No matching ranges")}
                 </p>
               ) : null}
             </div>
@@ -383,8 +393,8 @@ export function RangePickerPanel({
             const target =
               fields.from.value && !fields.to.value
                 ? hasTime
-                  ? '[aria-label="End time"]'
-                  : '[aria-label="End date"]'
+                  ? `[aria-label="${t("End time")}"]`
+                  : `[aria-label="${t("End date")}"]`
                 : "input"
             event.currentTarget.querySelector<HTMLElement>(target)?.focus()
           }
@@ -398,7 +408,7 @@ export function RangePickerPanel({
           )}
         >
           <RangeDraftField
-            label={hasTime ? "Start time" : "Start date"}
+            label={hasTime ? t("Start time") : t("Start date")}
             hasTime={hasTime}
             value={draft.from}
             invalid={inputError}
@@ -407,7 +417,7 @@ export function RangePickerPanel({
               hasTime ? timePickerOpen && calendarTarget === "from" : undefined
             }
             calendarLabel={
-              hasTime ? "Choose start date and time" : "Choose start date"
+              hasTime ? t("Choose start date and time") : t("Choose start date")
             }
             onCalendar={() => toggleCalendar("from")}
             onFocus={() => setCalendarTarget("from")}
@@ -421,7 +431,7 @@ export function RangePickerPanel({
             aria-hidden
           />
           <RangeDraftField
-            label={hasTime ? "End time" : "End date"}
+            label={hasTime ? t("End time") : t("End date")}
             hasTime={hasTime}
             value={draft.to}
             invalid={inputError}
@@ -430,7 +440,7 @@ export function RangePickerPanel({
               hasTime ? timePickerOpen && calendarTarget === "to" : undefined
             }
             calendarLabel={
-              hasTime ? "Choose end date and time" : "Choose end date"
+              hasTime ? t("Choose end date and time") : t("Choose end date")
             }
             onCalendar={() => toggleCalendar("to")}
             onFocus={() => setCalendarTarget("to")}
@@ -452,8 +462,8 @@ export function RangePickerPanel({
             <PickerTimeField
               aria-label={
                 calendarTarget === "from"
-                  ? "Choose start time"
-                  : "Choose end time"
+                  ? t("Choose start time")
+                  : t("Choose end time")
               }
               value={selectedTime.slice(11)}
               onChange={(event) => {
@@ -467,8 +477,8 @@ export function RangePickerPanel({
         <PickerCalendar
           aria-label={
             calendarTarget === "from"
-              ? "Start date calendar"
-              : "End date calendar"
+              ? t("Start date calendar")
+              : t("End date calendar")
           }
           mode="range"
           today={today}
@@ -500,17 +510,19 @@ export function RangePickerPanel({
             <span role="alert" className="basis-full text-xs text-destructive">
               {!fields.from.value || !fields.to.value
                 ? hasTime
-                  ? "Enter a date and time or a value like now-1h"
-                  : "Enter a date or a value like now-7d"
+                  ? t("Enter a date and time or a value like now-1h")
+                  : t("Enter a date or a value like now-7d")
                 : hasTime && fields.from.stamp >= fields.to.stamp
-                  ? "Enter an end after the start"
+                  ? t("Enter an end after the start")
                   : limits.maxSpan !== undefined &&
                       resolveRange({ ...range, timezone: timeZone }, now, {
                         ...options,
                         maxSpan: undefined,
                       })
-                    ? `Enter a range of up to ${limits.maxSpan / RANGE_DAY} days`
-                    : "Enter dates within the available range"}
+                    ? t("Enter a range of up to {days} days", {
+                        days: limits.maxSpan / RANGE_DAY,
+                      })
+                    : t("Enter dates within the available range")}
             </span>
           ) : null}
           {hasTime ? (
@@ -522,10 +534,10 @@ export function RangePickerPanel({
             />
           ) : null}
           <Button type="button" variant="secondary" onClick={onCancel}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button type="submit" disabled={!changed}>
-            Apply
+            {t("Apply")}
           </Button>
         </div>
       </form>

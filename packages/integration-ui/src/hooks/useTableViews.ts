@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react"
 import { useLazyLoadQuery, useMutation } from "react-relay"
 import type { TeamViews } from "@deployyy/ui/DataTable"
 import { toast } from "@deployyy/ui/lib/toast"
+import { useT } from "@deployyy/ui/I18n"
 
 import TeamTableViewsQueryNode, {
   type TeamTableViewsQuery,
@@ -41,6 +42,7 @@ export function useTableViews(
   views: readonly SavedTableView[]
   teamViews: TeamViews | undefined
 } {
+  const t = useT()
   const data = useLazyLoadQuery<TeamTableViewsQuery>(
     TeamTableViewsQueryNode,
     { slug: teamSlug, table },
@@ -62,7 +64,7 @@ export function useTableViews(
 
   const create = useCallback(
     (input: { name: string; query: string; columns?: readonly string[] }) => {
-      if (!teamId) return Promise.resolve({ error: "Team not found" })
+      if (!teamId) return Promise.resolve({ error: t("Team not found") })
       return new Promise<{ id: string } | { error: string }>((resolve) => {
         commitCreate({
           variables: {
@@ -83,12 +85,12 @@ export function useTableViews(
           },
           onCompleted(resp, errors) {
             if (errors?.length) {
-              const msg = errors[0]?.message ?? "Failed to save view"
+              const msg = errors[0]?.message ?? t("Failed to save view")
               toast.error(msg)
               resolve({ error: msg })
               return
             }
-            toast.success(`Saved view "${resp.tableViewCreate.name}"`)
+            toast.success(t("Saved view “{name}”", { name: resp.tableViewCreate.name }))
             resolve({ id: resp.tableViewCreate.id })
           },
           onError(err) {
@@ -119,12 +121,12 @@ export function useTableViews(
           },
           onCompleted(_resp, errors) {
             if (errors?.length) {
-              const msg = errors[0]?.message ?? "Failed to update view"
+              const msg = errors[0]?.message ?? t("Failed to update view")
               toast.error(msg)
               resolve({ error: msg })
               return
             }
-            toast.success(`Updated view "${input.name}"`)
+            toast.success(t("Updated view “{name}”", { name: input.name }))
             resolve({ id })
           },
           onError(err) {
@@ -154,12 +156,12 @@ export function useTableViews(
           },
           onCompleted(_resp, errors) {
             if (errors?.length) {
-              const msg = errors[0]?.message ?? "Failed to delete view"
+              const msg = errors[0]?.message ?? t("Failed to delete view")
               toast.error(msg)
               resolve({ error: msg })
               return
             }
-            toast.success("Deleted view")
+            toast.success(t("Deleted view"))
             resolve({ id })
           },
           onError(err) {

@@ -10,14 +10,16 @@ import { catchError, type ErrorInfo } from "next/error"
 import { Alert, AlertDescription } from "@deployyy/ui/Alert"
 import { Button } from "@deployyy/ui/Button"
 import { cn } from "@deployyy/ui/lib/utils"
+import { useT } from "@deployyy/ui/I18n"
 
 function Messages({ messages }: { messages: string[] }) {
+  const t = useT()
   return messages.length === 1 ? (
-    messages[0]
+    t.message(messages[0] ?? "")
   ) : (
     <ul className="list-disc pl-4">
       {messages.map((message, index) => (
-        <li key={index}>{message}</li>
+        <li key={index}>{t.message(message)}</li>
       ))}
     </ul>
   )
@@ -49,6 +51,7 @@ export function GraphQLErrorPage({
   retry,
   className,
 }: Pick<ErrorInfo, "error" | "retry"> & { className?: string }) {
+  const t = useT()
   const messages = graphQLErrorMessages(error instanceof Error ? error : null)
   return (
     <main
@@ -60,16 +63,16 @@ export function GraphQLErrorPage({
       <div role="alert" className="max-w-prose text-heading">
         {messages.length > 1 ? (
           <>
-            <p>The page has {messages.length} errors</p>
+            <p>{t("The page has {count} errors", { count: messages.length })}</p>
             <div className="mt-2 text-left text-sm font-normal">
               <Messages messages={messages} />
             </div>
           </>
         ) : (
-          <p>{messages[0] ?? "The page could not load"}</p>
+          <p>{t.message(messages[0] ?? "The page could not load")}</p>
         )}
       </div>
-      <Button onClick={retry}>Reload</Button>
+      <Button onClick={retry}>{t("Reload")}</Button>
     </main>
   )
 }
