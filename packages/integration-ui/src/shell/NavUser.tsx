@@ -11,8 +11,8 @@ import {
   UsersIcon,
 } from "lucide-react"
 import Link from "@deployyy/ui/Link"
-import { localized, useI18n, usePathname, useRouter, useT } from "@deployyy/ui/I18n"
-import { useSearchParams } from "next/navigation"
+import { localized, useI18n, usePathname, useT } from "@deployyy/ui/I18n"
+import { useRouter, useSearchParams } from "next/navigation"
 import { useTheme } from "next-themes"
 import { useState, useTransition, type ReactNode } from "react"
 
@@ -346,6 +346,7 @@ export function NavUser({
   canCreateTeam?: boolean
   admin?: boolean
 }) {
+  // Paths without a language: the app opens each team in the language of that team.
   const router = useRouter()
   const { homeHref } = usePlatformApp()
   const [, startTransition] = useTransition()

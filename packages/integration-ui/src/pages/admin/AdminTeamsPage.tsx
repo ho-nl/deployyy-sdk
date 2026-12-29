@@ -1,12 +1,12 @@
 "use client"
 
-import Link from "@deployyy/ui/Link"
 import {
   Building2Icon,
   PauseCircleIcon,
   PlayCircleIcon,
   ShieldCheckIcon,
 } from "lucide-react"
+import Link from "next/link"
 import { useMemo, useState } from "react"
 import { useLazyLoadQuery, useMutation } from "react-relay"
 
@@ -99,7 +99,9 @@ export function AdminTeamsPage({
                 </span>
               )}
               <div className="min-w-0">
+                {/* A path without a language: the app opens each team in the language of that team. */}
                 <Link
+                  prefetch={false}
                   href={href}
                   className="block truncate text-foreground after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                 >
